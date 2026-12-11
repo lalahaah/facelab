@@ -1,5 +1,14 @@
 import React, { forwardRef } from 'react';
 import { QuizConfig } from '@/config/quizzes';
+import { AccentColor } from '@/types/quiz';
+
+// CSS 변수(--color-*)가 @theme inline 때문에 출력되지 않으므로 hex 폴백을 함께 지정
+const ACCENT_HEX: Record<AccentColor, string> = {
+  blood: '#E63950',
+  amber: '#F2A93C',
+  jade: '#1FA37D',
+  scan: '#2D5BFF',
+};
 
 interface SpecimenCardProps {
   imageUrl?: string;
@@ -18,7 +27,7 @@ const SpecimenCard = forwardRef<HTMLDivElement, SpecimenCardProps>(
   ({ imageUrl, quiz, label, title, accuracy, rarityText, cardNumber, stats, paragraphs, rarityTier }, ref) => {
     
     const starCount = rarityTier === 'common' ? 1 : rarityTier === 'uncommon' ? 2 : 3;
-    const accentVar = `var(--color-${quiz.accentColor})`;
+    const accentVar = `var(--color-${quiz.accentColor}, ${ACCENT_HEX[quiz.accentColor] ?? ACCENT_HEX.scan})`;
     const displayTitle = title || label;
 
     return (
