@@ -1,6 +1,21 @@
 import React, { useState } from 'react';
 import html2canvas from 'html2canvas-pro';
 import { AccentColor } from '@/types/quiz';
+import { getQuizBySlug } from '@/config/quizzes';
+
+// 반드시 process.env.NEXT_PUBLIC_SITE_URL 직접 참조여야 빌드 시 인라인됨 (동적 접근 금지)
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://facelab.app').replace(/\/+$/, '');
+
+// 공유 시 함께 나가는 링크 — 해당 퀴즈 페이지로 바로 랜딩 + 유입 출처 추적용 UTM
+function buildShareUrl(quizSlug: string): string {
+  const params = new URLSearchParams({
+    utm_source: 'share',
+    utm_medium: 'card',
+    utm_campaign: 'result_share',
+    utm_content: quizSlug,
+  });
+  return `${SITE_URL}/quiz/${quizSlug}?${params.toString()}`;
+}
 
 interface ShareButtonsProps {
   cardRef: React.RefObject<HTMLElement | null>;
@@ -63,9 +78,12 @@ export default function ShareButtons({ cardRef, quizSlug, cardNumber, accentColo
         if (blob) {
           const file = new File([blob], fileName, { type: 'image/png' });
           if (navigator.canShare({ files: [file] })) {
+            const quizTitle = getQuizBySlug(quizSlug)?.title ?? 'FaceLab';
+            // 링크는 url 필드가 아니라 text에 포함: 파일 공유 시 안드로이드는 text+url을 이어붙여
+            // 링크가 중복되고, iOS는 url을 버리는 대상 앱이 있어 text 하나로 통일
             await navigator.share({
-              title: 'FaceLab 결과',
-              text: 'FaceLab에서 내 결과를 확인해보세요!',
+              title: `FaceLab ${quizTitle} 결과`,
+              text: `FaceLab ${quizTitle} 결과 — 나도 해보기 👉 ${buildShareUrl(quizSlug)}`,
               files: [file],
             });
             return;

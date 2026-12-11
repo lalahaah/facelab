@@ -10,6 +10,12 @@ const ACCENT_HEX: Record<AccentColor, string> = {
   scan: '#2D5BFF',
 };
 
+// 카드 하단에 새길 사이트 주소 — NEXT_PUBLIC_SITE_URL에서 자동 추출 (도메인 변경 시 코드 수정 불필요)
+// 반드시 process.env.NEXT_PUBLIC_SITE_URL 직접 참조여야 빌드 시 인라인됨 (동적 접근 금지)
+const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL || 'https://facelab.app')
+  .replace(/^https?:\/\//, '')
+  .replace(/\/+$/, '');
+
 interface SpecimenCardProps {
   imageUrl?: string;
   quiz: QuizConfig;
@@ -131,6 +137,10 @@ const SpecimenCard = forwardRef<HTMLDivElement, SpecimenCardProps>(
         <div className="mt-auto text-center pt-4 border-t border-line/20">
           <p className="catalog-tag text-[9px] text-paper/50 mb-1">FaceLab</p>
           {rarityText && <p className="text-[11px] text-paper/80 font-medium">{rarityText}</p>}
+          {/* 한 줄을 단일 폰트로 유지: 폰트가 섞이면 html2canvas 캡처에서 baseline이 어긋남 */}
+          <p className="mt-2.5 text-[11px] font-semibold tracking-wide" style={{ color: accentVar }}>
+            나도 해보기 → {SITE_HOST}
+          </p>
         </div>
       </div>
     );
