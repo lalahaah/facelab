@@ -130,7 +130,7 @@ facelab/
       (기존 `facelab-eosin` 속성은 삭제하지 않고 유지, 2026-12-11)
   - 네이버: 새 인증 태그를 `layout.tsx`에 병기(기존 토큰 유지) → 소유확인 완료
   - 구글: 기존 태그로 소유권 즉시 확인 완료 (토큰 교체 불필요)
-- [ ] 새 속성에 `https://thefacelab.vercel.app/sitemap.xml` 제출 확인 (구글 Sitemaps / 네이버 요청 → 사이트맵 제출)
+- [x] 새 속성에 `https://thefacelab.vercel.app/sitemap.xml` 제출 완료 (구글 Sitemaps / 네이버 요청 → 사이트맵 제출, 2026-12-11)
 - [ ] 트래픽 확보 후 AdSense 심사 신청
 
 ## 8. 사전 커밋 체크 (매 태스크 공통)
