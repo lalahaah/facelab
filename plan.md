@@ -127,7 +127,9 @@ facelab/
 - [x] vercel.app 서브도메인 `facelab-eosin` → `thefacelab` 변경 (Vercel 도메인 추가, `NEXT_PUBLIC_SITE_URL`,
       `public/robots.txt` Sitemap 반영 완료)
 - [ ] 새 도메인 `thefacelab.vercel.app`으로 Google Search Console / 네이버 서치어드바이저 속성 재등록
-      (기존 속성은 `facelab-eosin` 기준). 인증 태그가 안 맞으면 `app/layout.tsx`의 `verification` 값 교체
+      (기존 속성은 `facelab-eosin` 기준, 삭제하지 않고 유지).
+  - 네이버: 새 인증 태그 `layout.tsx` 반영·배포 완료 → 서치어드바이저에서 소유확인 + 사이트맵 제출 필요
+  - 구글: 기존 태그로 소유권 확인 시도 → 실패 시 새 토큰 반영 필요 (진행 중)
 - [ ] 트래픽 확보 후 AdSense 심사 신청
 
 ## 8. 사전 커밋 체크 (매 태스크 공통)

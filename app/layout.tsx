@@ -23,7 +23,10 @@ export const metadata: Metadata = {
   verification: {
     google: 'CPysx2ERXBLCxjoV6pZGsa7x2mGZsYrYnFiBQep4Buc',
     other: {
-      'naver-site-verification': '485cb99c6a483f92972cc771fcb487b2bee756cc',
+      'naver-site-verification': [
+        '485cb99c6a483f92972cc771fcb487b2bee756cc', // facelab-eosin.vercel.app (구 주소)
+        '18a429c31c8e477e8cda6a6721f34d6ef09f104c', // thefacelab.vercel.app
+      ],
     },
   },
 };
