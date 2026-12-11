@@ -126,10 +126,11 @@ facelab/
       `public/robots.txt`의 Sitemap 라인 수동 수정 필요 (정적 파일이라 env 자동 반영 안 됨)
 - [x] vercel.app 서브도메인 `facelab-eosin` → `thefacelab` 변경 (Vercel 도메인 추가, `NEXT_PUBLIC_SITE_URL`,
       `public/robots.txt` Sitemap 반영 완료)
-- [ ] 새 도메인 `thefacelab.vercel.app`으로 Google Search Console / 네이버 서치어드바이저 속성 재등록
-      (기존 속성은 `facelab-eosin` 기준, 삭제하지 않고 유지).
-  - 네이버: 새 인증 태그 `layout.tsx` 반영·배포 완료 → 서치어드바이저에서 소유확인 + 사이트맵 제출 필요
-  - 구글: 기존 태그로 소유권 확인 시도 → 실패 시 새 토큰 반영 필요 (진행 중)
+- [x] 새 도메인 `thefacelab.vercel.app`으로 Google Search Console / 네이버 서치어드바이저 속성 재등록
+      (기존 `facelab-eosin` 속성은 삭제하지 않고 유지, 2026-12-11)
+  - 네이버: 새 인증 태그를 `layout.tsx`에 병기(기존 토큰 유지) → 소유확인 완료
+  - 구글: 기존 태그로 소유권 즉시 확인 완료 (토큰 교체 불필요)
+- [ ] 새 속성에 `https://thefacelab.vercel.app/sitemap.xml` 제출 확인 (구글 Sitemaps / 네이버 요청 → 사이트맵 제출)
 - [ ] 트래픽 확보 후 AdSense 심사 신청
 
 ## 8. 사전 커밋 체크 (매 태스크 공통)
