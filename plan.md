@@ -10,7 +10,8 @@
 - [x] Firebase 신규 프로젝트 생성 (Firestore 활성화)
 - [x] GitHub 신규 레포 생성 (`lalahaah/facelab`)
 - [ ] `facelab.app` 도메인 연결 — 구매는 완료, **연결은 의도적으로 보류**. 현재
-      `https://facelab-eosin.vercel.app`로 운영 중. AdSense 심사 신청 전에는
+      `https://thefacelab.vercel.app`로 운영 중 (2026-12-11 변경, 구 `facelab-eosin`은
+      307 리다이렉트). AdSense 심사 신청 전에는
       반드시 연결 필요 (vercel.app 서브도메인은 승인 어려움)
 
 ## 1. 프로젝트 구조
@@ -123,6 +124,10 @@ facelab/
 - [ ] 나이 측정 모델 정확도 보강 여부 판단 (데이터 추가 학습 등)
 - [ ] `facelab.app` 도메인 연결 시점 결정 → 연결 시 `NEXT_PUBLIC_SITE_URL` 값 변경 +
       `public/robots.txt`의 Sitemap 라인 수동 수정 필요 (정적 파일이라 env 자동 반영 안 됨)
+- [x] vercel.app 서브도메인 `facelab-eosin` → `thefacelab` 변경 (Vercel 도메인 추가, `NEXT_PUBLIC_SITE_URL`,
+      `public/robots.txt` Sitemap 반영 완료)
+- [ ] 새 도메인 `thefacelab.vercel.app`으로 Google Search Console / 네이버 서치어드바이저 속성 재등록
+      (기존 속성은 `facelab-eosin` 기준). 인증 태그가 안 맞으면 `app/layout.tsx`의 `verification` 값 교체
 - [ ] 트래픽 확보 후 AdSense 심사 신청
 
 ## 8. 사전 커밋 체크 (매 태스크 공통)
