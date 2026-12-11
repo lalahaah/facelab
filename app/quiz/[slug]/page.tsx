@@ -25,7 +25,9 @@ export async function generateMetadata({
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://facelab.app';
+  const ogImage = `/api/og?quiz=${quiz.slug}`;
 
+  // 페이지의 openGraph/twitter는 레이아웃 값을 통째로 덮어쓰므로 siteName/type/images를 다시 지정
   return {
     title: `${quiz.title} - FaceLab`,
     description: quiz.description,
@@ -33,10 +35,16 @@ export async function generateMetadata({
       title: `${quiz.title} - FaceLab`,
       description: quiz.description,
       url: `${siteUrl}/quiz/${slug}`,
+      siteName: 'FaceLab',
+      type: 'website',
+      locale: 'ko_KR',
+      images: [{ url: ogImage, width: 1200, height: 630, alt: `${quiz.title} - FaceLab` }],
     },
     twitter: {
+      card: 'summary_large_image',
       title: `${quiz.title} - FaceLab`,
       description: quiz.description,
+      images: [ogImage],
     },
   };
 }

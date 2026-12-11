@@ -13,11 +13,15 @@ export const metadata: Metadata = {
     url: siteUrl,
     siteName: 'FaceLab',
     type: 'website',
+    locale: 'ko_KR',
+    // 링크 미리보기 이미지 (metadataBase 기준 절대 URL로 변환됨)
+    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'FaceLab — 사진 한 장으로 알아보는 혈액형·나이·관상' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'FaceLab — 사진 한 장으로 알아보는 혈액형·나이·관상',
     description: 'AI가 브라우저에서 바로 분석해요. 사진은 저장되지 않습니다. 혈액형, 나이, 관상을 무료로 확인해보세요.',
+    images: ['/api/og'],
   },
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://facelab.app'),
   verification: {
