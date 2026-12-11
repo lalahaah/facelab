@@ -78,6 +78,7 @@ google-services.json
 | 2026-09-19 | TASK-005-B | 나이 측정 Teachable Machine 모델 연동 |
 | 2026-09-19 | TASK-005-C | 관상 랜드마크 분석 및 서술형 리포트 연동 |
 | 2026-12-11 | TASK-005-A3 | 이미지 캡처 재검증 + 표본 카드 액센트 색 폴백 수정 |
+| 2026-12-11 | TASK-011 | 공유 카드에 사이트 주소 + 공유 링크(UTM) 추가 |
 
 <!-- BEGIN:nextjs-agent-rules -->
 
