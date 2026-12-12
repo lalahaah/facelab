@@ -272,6 +272,7 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
           <ShareButtons
             cardRef={cardRef}
             quizSlug={quiz.slug}
+            resultLabel={result.label ?? result.title}
             cardNumber={result.cardNumber}
             accentColor={quiz.accentColor}
             onReset={handleReset}
