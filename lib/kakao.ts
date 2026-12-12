@@ -20,7 +20,7 @@ export interface KakaoFeedMessage {
   title: string;
   description: string;
   imageUrl: string;
-  /** 이미지 원본 크기 — 지정하지 않으면 카카오가 정사각형으로 잘라 보여준다 (OG 이미지는 1200x630) */
+  /** 이미지 원본 크기 (카카오 피드는 가로형 이미지를 정사각형으로 크롭해 보여주므로 1:1 이미지를 넘긴다) */
   imageWidth: number;
   imageHeight: number;
   /** 카드 본문/버튼이 이동할 주소 (카카오 콘솔에 등록한 도메인이어야 함) */

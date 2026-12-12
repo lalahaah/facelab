@@ -121,14 +121,15 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
   const handleKakaoShare = () => {
     trackEvent('share_click', { quiz_slug: quizSlug });
     try {
-      const imageParams = new URLSearchParams({ quiz: quizSlug });
+      // 카카오 피드는 이미지를 정사각형으로 보여주므로 1:1 전용 이미지(shape=square, 800x800)를 사용
+      const imageParams = new URLSearchParams({ quiz: quizSlug, shape: 'square' });
       if (resultLabel) imageParams.set('result', Array.from(resultLabel.trim()).slice(0, 14).join(''));
       const sent = sendKakaoFeed({
         title: headline,
         description: '사진 한 장으로 해보는 무료 스캔 · 사진은 서버에 저장되지 않아요',
         imageUrl: `${SITE_URL}/api/og?${imageParams.toString()}`,
-        imageWidth: 1200,
-        imageHeight: 630,
+        imageWidth: 800,
+        imageHeight: 800,
         url: shareUrl,
         buttonTitle: '나도 해보기',
       });

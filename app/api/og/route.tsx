@@ -173,11 +173,70 @@ function ResultCard({ slug, result }: { slug: string; result: string }) {
   );
 }
 
+// 정사각형 결과 카드 (?shape=square): 카카오톡 피드 메시지용 — 카카오 피드는 가로형 이미지를 정사각형으로 중앙 크롭해 보여주므로
+// 크롭돼도 잘리지 않게 1:1 전용 레이아웃을 따로 둔다. (링크 미리보기용 가로형 OG는 그대로)
+const SQUARE_SIZE = { width: 800, height: 800 };
+
+function SquareResultCard({ slug, result }: { slug: string; result: string }) {
+  const quiz = getQuizBySlug(slug)!;
+  const accent = COLORS[quiz.accentColor];
+  const len = Array.from(result).length;
+  const resultSize = len <= 4 ? 120 : len <= 7 ? 84 : 60;
+  const edge = `4px solid ${accent}`;
+  const bracket = (pos: CSSProperties, borders: CSSProperties) => (
+    <div style={{ display: 'flex', position: 'absolute', width: 56, height: 56, ...pos, ...borders }} />
+  );
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        backgroundColor: INK,
+        color: PAPER,
+        fontFamily: 'Plex, Sora',
+      }}
+    >
+      {bracket({ top: 36, left: 36 }, { borderTop: edge, borderLeft: edge })}
+      {bracket({ top: 36, right: 36 }, { borderTop: edge, borderRight: edge })}
+      {bracket({ bottom: 36, left: 36 }, { borderBottom: edge, borderLeft: edge })}
+      {bracket({ bottom: 36, right: 36 }, { borderBottom: edge, borderRight: edge })}
+      {/* 스캔 링 (중심 400, 255) */}
+      <div style={{ display: 'flex', position: 'absolute', left: 235, top: 90, width: 330, height: 330, borderRadius: 999, border: `3px solid ${rgba(accent, 0.28)}` }} />
+      <div style={{ display: 'flex', position: 'absolute', left: 290, top: 145, width: 220, height: 220, borderRadius: 999, border: `3px solid ${rgba(accent, 0.45)}` }} />
+      <div style={{ display: 'flex', position: 'absolute', left: 390, top: 245, width: 20, height: 20, borderRadius: 999, backgroundColor: accent }} />
+      {/* 스캔라인 */}
+      <div
+        style={{
+          display: 'flex',
+          position: 'absolute',
+          left: 36,
+          right: 36,
+          top: 640,
+          height: 2,
+          backgroundImage: `linear-gradient(90deg, ${rgba(accent, 0)}, ${rgba(accent, 0.55)}, ${rgba(accent, 0)})`,
+        }}
+      />
+      {/* 결과 (가로 중앙) */}
+      <div style={{ display: 'flex', position: 'absolute', left: 0, right: 0, top: 470, justifyContent: 'center' }}>
+        <Lockup text={result} fontSize={resultSize} fontFamily="Sora, Plex" fontWeight={800} />
+      </div>
+      <div style={{ display: 'flex', position: 'absolute', left: 0, right: 0, top: 690, justifyContent: 'center', fontFamily: 'Sora', fontWeight: 800, fontSize: 28, color: PAPER }}>
+        {SITE_HOST}
+      </div>
+    </div>
+  );
+}
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const quizSlug = searchParams.get('quiz');
     const rawResult = searchParams.get('result');
+    const isSquare = searchParams.get('shape') === 'square';
 
     // quiz가 없으면 브랜드 카드. 있는데 모르는 slug면 400
     if (quizSlug && !getQuizBySlug(quizSlug)) {
@@ -188,7 +247,11 @@ export async function GET(request: Request) {
     const result = rawResult ? Array.from(rawResult.trim()).slice(0, 14).join('') : '';
 
     let card: ReactNode;
-    if (quizSlug && result) {
+    // 정사각형은 결과 카드만 지원 (그 외에는 shape 무시하고 가로형)
+    const square = isSquare && !!quizSlug && !!result;
+    if (square) {
+      card = <SquareResultCard slug={quizSlug!} result={result} />;
+    } else if (quizSlug && result) {
       card = <ResultCard slug={quizSlug} result={result} />;
     } else if (quizSlug) {
       card = <QuizCard slug={quizSlug} />;
@@ -197,7 +260,7 @@ export async function GET(request: Request) {
     }
 
     return new ImageResponse(card, {
-      ...SIZE,
+      ...(square ? SQUARE_SIZE : SIZE),
       // 같은 URL을 크롤러가 반복 요청하므로 CDN에서 1시간 캐시 (디자인 수정 시 반영 지연 최소화)
       headers: { 'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400' },
       fonts: [
