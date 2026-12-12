@@ -81,6 +81,9 @@ google-services.json
 | 2026-12-11 | TASK-011 | 공유 카드에 사이트 주소 + 공유 링크(UTM) 추가 |
 | 2026-12-12 | TASK-012 | 링크 미리보기 OG 이미지 연결 + /api/og 개편(폰트 임베딩, nodejs 런타임, TASK-006B 통합) + icon.tsx edge 제거 |
 | 2026-12-12 | TASK-012-B | 로고 기반 파비콘(favicon.ico/icon.svg/apple-icon) + OG 이미지 로고 적용 및 텍스트 정리 |
+| 2026-12-12 | TASK-013 | GA4 이벤트 추적(scan_start/scan_error/result_view/share_click/share_complete/save_click) |
+| 2026-12-12 | TASK-016-A | 크롬 계열 공유 이미지 한글 baseline 깨짐 수정(카드 한글 요소 letter-spacing 제거) |
+| 2026-12-12 | TASK-016-B | PC SNS 공유 메뉴(X/페이스북/스레드/링크 복사) + 공유 링크 미리보기에 결과 이름 반영 |
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -162,7 +162,29 @@ facelab/
     꺽쇠 프레임·스캔 링·스캔라인은 유지. `accuracy` 파라미터는 받아도 무시
   - 사이트 헤더 로고 마크는 `page.tsx`, `quiz/[slug]/page.tsx`에 복사돼 있음 → 추후 `Logo.tsx`로 통합 후보 (이번 범위 밖)
   - 파비콘은 브라우저 캐시가 길어 배포 후 강력 새로고침 필요, 구글 검색 아이콘은 재크롤링에 수일~수주
-- [ ] **TASK-013** GA4 이벤트 (`scan_start`, `result_view`, `share_click`, `save_click`)
+- [x] **TASK-013** GA4 이벤트 추적 — 검증 완료 (2026-12-12)
+      (`lib/analytics.ts` 신규, `components/QuizRunner.tsx`, `components/ShareButtons.tsx`)
+  - `trackEvent(name, params)` 래퍼: `window.gtag` 없으면 무시, 개발 모드는 콘솔 로그
+  - 이벤트: `scan_start{quiz_slug, source:upload|camera}` / `scan_error{quiz_slug}`(계획 외 추가) /
+    `result_view{quiz_slug, result_label, rarity_tier}` / `share_click{quiz_slug}` /
+    `share_complete{quiz_slug, method}`(계획 외 추가) / `save_click{quiz_slug}`
+  - `method` 값: `native`(기기 공유창), `download`(공유 미지원 폴백), `x`·`facebook`·`threads`·`copy`(PC 메뉴, 메뉴 클릭 = 의도이지 게시 확정 아님)
+  - **GA4 관리 화면 설정 필요**: 맞춤 측정기준(범위=이벤트) `quiz_slug`, `result_label`, `rarity_tier`, `source`, `method` 등록(완료),
+    `share_complete`·`save_click`은 주요 이벤트로 표시. 맞춤 측정기준은 등록 이후 데이터만 쌓이며 리포트 반영에 24~48시간
+  - 이벤트 목록(관리 > 이벤트)은 이름만 표시·갱신 지연 24h. 파라미터는 탐색(Explore)에서 확인
+- [x] **TASK-016-A** 공유 이미지 한글 baseline 깨짐 수정 — 검증 완료 (2026-12-12)
+      (`components/SpecimenCard.tsx`)
+  - 원인: `html2canvas-pro`가 letter-spacing ≠ 0 인 텍스트를 글자별로 그리며 한글만 ideographic baseline 적용 →
+    크롬 계열(PC/안드로이드)에서 한글이 위로 뜸. Safari(iOS)는 정상
+  - 규칙: **카드 안에서 한글이 들어간 요소에는 `tracking-*`(자간)을 쓰지 않는다.** (숫자·영문 span에만 허용)
+- [x] **TASK-016-B** PC SNS 공유 메뉴 + 공유 링크 미리보기에 결과 이름 반영 — 검증 완료 (2026-12-12)
+      (`components/ShareButtons.tsx`, `components/QuizRunner.tsx`, `app/quiz/[slug]/page.tsx`)
+  - PC(`(hover: hover) and (pointer: fine)`): `결과 공유하기` → X / 페이스북 / 스레드 / 링크 복사 메뉴(이미지 생성 없음).
+    모바일(터치): 기존 `navigator.share` 이미지 공유 유지. 인스타그램은 웹 공유 URL이 없어 `이미지 저장` 후 직접 업로드
+  - 공유 링크: `?utm_*...&result=<결과 이름 14자 이내>` → `generateMetadata`가 `searchParams.result`를 읽어
+    제목 `<결과> — FaceLab <퀴즈> 결과` + OG 이미지 `/api/og?quiz=&result=` 적용. canonical은 항상 기본 퀴즈 주소
+  - `/quiz/[slug]`는 searchParams 사용으로 정적(SSG) → 동적(ƒ) 렌더로 전환
+  - 후속 후보: 카카오톡 공유(카카오 개발자 앱 JS 키 필요), 밴드/라인 추가
 - [ ] **TASK-014** 결과 화면 "다른 스캔도 해보기" 크로스 링크
 - [ ] **TASK-015** SEO 콘텐츠 (퀴즈별 설명/FAQ/JSON-LD + 결과 유형별 정적 페이지) — AdSense 승인 요건 겸용
 - [ ] 코드 밖: 릴스/틱톡 데모, 커뮤니티 결과 인증 시딩, 네이버 블로그 키워드 (011~013 이후)
