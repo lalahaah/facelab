@@ -3,6 +3,7 @@ import html2canvas from 'html2canvas-pro';
 import { AccentColor } from '@/types/quiz';
 import { getQuizBySlug } from '@/config/quizzes';
 import { trackEvent } from '@/lib/analytics';
+import { isKakaoEnabled, loadKakao, sendKakaoFeed } from '@/lib/kakao';
 
 // 반드시 process.env.NEXT_PUBLIC_SITE_URL 직접 참조여야 빌드 시 인라인됨 (동적 접근 금지)
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app').replace(/\/+$/, '');
@@ -66,7 +67,9 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
   const [isExporting, setIsExporting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [kakaoReady, setKakaoReady] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const kakaoEnabled = isKakaoEnabled();
   const quizTitle = getQuizBySlug(quizSlug)?.title ?? 'FaceLab';
   const shareUrl = buildShareUrl(quizSlug, resultLabel);
   const headline = resultLabel ? `FaceLab ${quizTitle} 결과 — ${resultLabel}` : `FaceLab ${quizTitle} 결과`;
@@ -89,6 +92,20 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
     };
   }, [menuOpen]);
 
+  // 카카오톡 SDK 미리 로드 (클릭 시점에 동기 호출해야 PC 팝업이 차단되지 않음). 키가 없으면 아무것도 안 함
+  useEffect(() => {
+    if (!kakaoEnabled) return;
+    let cancelled = false;
+    loadKakao()
+      .then(() => {
+        if (!cancelled) setKakaoReady(true);
+      })
+      .catch((err) => console.error('Failed to load Kakao SDK', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [kakaoEnabled]);
+
   const showNotice = (message: string) => {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 2500);
@@ -98,6 +115,31 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
     trackEvent('share_complete', { quiz_slug: quizSlug, method: channel.id });
     window.open(channel.buildUrl(shareText, shareUrl), '_blank', 'noopener,noreferrer');
     setMenuOpen(false);
+  };
+
+  // 카카오톡 공유: 링크 미리보기 카드(결과 OG 이미지) + "나도 해보기" 버튼
+  const handleKakaoShare = () => {
+    trackEvent('share_click', { quiz_slug: quizSlug });
+    try {
+      const imageParams = new URLSearchParams({ quiz: quizSlug });
+      if (resultLabel) imageParams.set('result', Array.from(resultLabel.trim()).slice(0, 14).join(''));
+      const sent = sendKakaoFeed({
+        title: headline,
+        description: '사진 한 장으로 해보는 무료 스캔 · 사진은 서버에 저장되지 않아요',
+        imageUrl: `${SITE_URL}/api/og?${imageParams.toString()}`,
+        url: shareUrl,
+        buttonTitle: '나도 해보기',
+      });
+      if (!sent) {
+        showNotice('카카오톡을 준비 중이에요. 잠시 후 다시 눌러 주세요');
+        return;
+      }
+      // 카카오 공유창이 열린 시점 기준 (PC 메뉴 선택과 동일한 의미)
+      trackEvent('share_complete', { quiz_slug: quizSlug, method: 'kakao' });
+    } catch (err) {
+      console.error('Failed to share via Kakao', err);
+      showNotice('카카오톡 공유를 열지 못했어요');
+    }
   };
 
   const handleCopyLink = async () => {
@@ -216,7 +258,7 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
   };
 
   return (
-    <div className="relative flex flex-col sm:flex-row gap-4 w-full max-w-sm mt-8">
+    <div className="relative flex flex-col sm:flex-row sm:flex-wrap gap-4 w-full max-w-sm mt-8">
       <button 
         onClick={onReset}
         disabled={isExporting}
@@ -268,6 +310,16 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
       >
         이미지 저장
       </button>
+      {kakaoEnabled && kakaoReady && (
+        <button
+          onClick={handleKakaoShare}
+          disabled={isExporting}
+          className="w-full sm:basis-full py-3.5 rounded-full font-semibold text-sm text-black/85 hover:opacity-90 transition-opacity disabled:opacity-50"
+          style={{ backgroundColor: '#FEE500' }}
+        >
+          카카오톡으로 공유하기
+        </button>
+      )}
       {notice && (
         <p role="status" className="absolute -bottom-8 left-0 right-0 text-center text-xs font-medium text-inkfade">
           {notice}
