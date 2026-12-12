@@ -86,6 +86,7 @@ google-services.json
 | 2026-12-12 | TASK-016-B | PC SNS 공유 메뉴(X/페이스북/스레드/링크 복사) + 공유 링크 미리보기에 결과 이름 반영 |
 | 2026-12-12 | TASK-014 | 결과 화면 "다른 스캔도 해보기" 크로스 링크 + cross_link_click 이벤트 |
 | 2026-12-12 | TASK-A | 도메인 thefacelab.app 전환(가비아 DNS, apex 정식 주소, www·구 vercel.app 308) + 코드 기본값/robots.txt/문의 메일 변경 + 구글·네이버 소유권 태그 및 서치 콘솔·서치어드바이저 재등록 |
+| 2026-12-12 | TASK-015 | 퀴즈별 SEO 본문/FAQ/JSON-LD + 결과 타입 정적 페이지 16개(`/quiz/[slug]/[result]`) + sitemap 반영. 본문은 `config/quiz-content/`(서버 전용)에 분리 |
 
 <!-- BEGIN:nextjs-agent-rules -->
 

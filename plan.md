@@ -205,7 +205,17 @@ facelab/
     속성 추가 시 새 값을 `verification.google` 배열에 추가할 것. 구 속성(`facelab-eosin`, `thefacelab.vercel.app`)은 삭제하지 않고 유지
   - 후속 확인: 카카오/페이스북/X 링크 미리보기 캐시 초기화(새 주소). `architecture_research.md`·`wireframe_main.html`에는 구 표기 `facelab.app`이
     남아 있음(과거 문서라 이번 범위에서 수정하지 않음)
-- [ ] **TASK-015** SEO 콘텐츠 (퀴즈별 설명/FAQ/JSON-LD + 결과 유형별 정적 페이지) — AdSense 승인 요건 겸용
+- [x] **TASK-015** SEO 콘텐츠 (퀴즈별 설명/FAQ/JSON-LD + 결과 유형별 정적 페이지) — AdSense 승인 요건 겸용 (2026-12-12 완료)
+  - 구조: `config/quiz-content/{blood-type,age-estimate,face-reading}.ts` + `index.ts`(레지스트리) — 본문은 **서버 전용 모듈**로 분리
+    (`OtherScans` 등 클라이언트 컴포넌트가 `config/quizzes`를 import하므로, 본문을 거기 두면 클라이언트 JS에 실림. 번들 검사로 0건 확인)
+  - URL: `/quiz/<slug>` 하단에 소개·작동 방식·결과 타입 목록·FAQ 6개, `/quiz/<slug>/<result>` 결과 해설 정적 페이지 16개
+    (혈액형 a/b/o/ab, 나이 teens/twenties/thirties/forties-plus, 관상 8타입) — SSG, `dynamicParams=false`(목록 외 404)
+  - SEO: 메타 타이틀/설명, canonical, JSON-LD(WebApplication/FAQPage/BreadcrumbList), sitemap에 결과 16개 추가, 퀴즈 페이지 푸터에 정책 링크
+  - 콘텐츠 원칙: 실제 로직에 맞게 정직하게 작성(혈액형=이미지 해시 기반 재미용, 나이=Teachable Machine, 관상=비율 구간 조합). "AI가 얼굴에서 혈액형을 찾는다" 류 주장 금지
+  - 새 퀴즈 추가 시: 콘텐츠는 선택 사항 — `config/quiz-content/<slug>.ts` 추가 + `index.ts`에 한 줄 등록(컴포넌트 수정 불필요)
+  - 한계/후속: ① FAQPage 리치결과는 구글 제한으로 기대 낮음 ② 결과 페이지 16개는 분량이 짧아 얇은 콘텐츠 리스크 — AdSense는 트래픽·품질 확인 후 신청
+    ③ 퀴즈 config·홈의 기존 문구("얼굴 특징에서 혈액형 패턴을 찾아드려요")는 본문과 톤이 어긋남 → 별도 태스크로 정리 ④ 홈에서 결과 페이지로의 내부 링크 미추가
+    ⑤ 배포 후 서치 콘솔·네이버 서치어드바이저 sitemap 재제출 + 색인 요청(사용자 작업)
 - [ ] 코드 밖: 릴스/틱톡 데모, 커뮤니티 결과 인증 시딩, 네이버 블로그 키워드 (011~013 이후)
 
 ## 8. 사전 커밋 체크 (매 태스크 공통)
