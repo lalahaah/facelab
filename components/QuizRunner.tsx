@@ -170,6 +170,11 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
               console.error('Failed to predict age', error);
               trackEvent('scan_error', { quiz_slug: quiz.slug });
               setIsScanning(false);
+              // 얼굴 미검출은 안내 화면으로 (그 외 오류는 기존 동작 유지)
+              if ((error as { name?: string } | null)?.name === 'FaceNotFoundError') {
+                setErrorMessage((error as Error).message);
+                setStep('error');
+              }
             }
           };
           img.src = previewUrl;
