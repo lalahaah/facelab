@@ -25,11 +25,15 @@ export const metadata: Metadata = {
   },
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app'),
   verification: {
-    google: 'CPysx2ERXBLCxjoV6pZGsa7x2mGZsYrYnFiBQep4Buc',
+    google: [
+      'CPysx2ERXBLCxjoV6pZGsa7x2mGZsYrYnFiBQep4Buc', // 기존 속성(vercel.app 주소)
+      'QPUsnLGvIyKjcrke5sWYw-dIUhrj4FPndR7yuV218u0', // thefacelab.app
+    ],
     other: {
       'naver-site-verification': [
         '485cb99c6a483f92972cc771fcb487b2bee756cc', // facelab-eosin.vercel.app (구 주소)
         '18a429c31c8e477e8cda6a6721f34d6ef09f104c', // thefacelab.vercel.app
+        '39e28a23630861dffbe820b8ca6b6bdfa64f8573', // thefacelab.app
       ],
     },
   },
