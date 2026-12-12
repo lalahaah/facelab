@@ -15,7 +15,7 @@ export const bloodTypeConfig: QuizConfig = {
   slug: 'blood-type',
   labNumber: 'LAB-01',
   title: '혈액형 분석',
-  description: 'AI가 얼굴 특징에서 혈액형 패턴을 찾아드려요. 결과는 인스타 스토리로 바로 공유 가능.',
+  description: '사진 한 장으로 뽑아보는 재미용 혈액형 스캔. 실제 혈액형과는 무관해요. 결과 카드는 인스타 스토리로 바로 공유!',
   accentColor: 'blood',
   modelUrl: '',
   resultCopyIntro: '당신의 혈액형은',
