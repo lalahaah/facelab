@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import html2canvas from 'html2canvas-pro';
 import { AccentColor } from '@/types/quiz';
 import { getQuizBySlug } from '@/config/quizzes';
+import { trackEvent } from '@/lib/analytics';
 
 // 반드시 process.env.NEXT_PUBLIC_SITE_URL 직접 참조여야 빌드 시 인라인됨 (동적 접근 금지)
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://facelab.app').replace(/\/+$/, '');
@@ -39,6 +40,7 @@ export default function ShareButtons({ cardRef, quizSlug, cardNumber, accentColo
 
   const handleDownload = async () => {
     if (!cardRef.current || isExporting) return;
+    trackEvent('save_click', { quiz_slug: quizSlug });
     try {
       setIsExporting(true);
       const canvas = await html2canvas(cardRef.current, {
@@ -59,6 +61,7 @@ export default function ShareButtons({ cardRef, quizSlug, cardNumber, accentColo
 
   const handleShare = async () => {
     if (!cardRef.current || isExporting) return;
+    trackEvent('share_click', { quiz_slug: quizSlug });
 
     try {
       setIsExporting(true);
@@ -86,6 +89,8 @@ export default function ShareButtons({ cardRef, quizSlug, cardNumber, accentColo
               text: `FaceLab ${quizTitle} 결과 — 나도 해보기 👉 ${buildShareUrl(quizSlug)}`,
               files: [file],
             });
+            // 시트에서 취소하면 AbortError로 catch로 가므로 여기 도달 = 실제 공유 완료
+            trackEvent('share_complete', { quiz_slug: quizSlug, method: 'native' });
             return;
           }
         }
@@ -97,6 +102,7 @@ export default function ShareButtons({ cardRef, quizSlug, cardNumber, accentColo
       link.download = fileName;
       link.href = dataUrl;
       link.click();
+      trackEvent('share_complete', { quiz_slug: quizSlug, method: 'download' });
     } catch (err: any) {
       if (err?.name !== 'AbortError') {
         console.error('Failed to share image', err);
@@ -112,6 +118,7 @@ export default function ShareButtons({ cardRef, quizSlug, cardNumber, accentColo
             link.download = `facelab-${quizSlug}-${cardNumber}.png`;
             link.href = dataUrl;
             link.click();
+            trackEvent('share_complete', { quiz_slug: quizSlug, method: 'download' });
           }
         } catch (downloadErr) {
           console.error('Failed fallback download after share error', downloadErr);

@@ -6,6 +6,7 @@ import { AccentColor } from '@/types/quiz';
 import ViewfinderFrame from './ViewfinderFrame';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { trackEvent } from '@/lib/analytics';
 import ScanSequence from './ScanSequence';
 import ResultReveal from './ResultReveal';
 import SpecimenCard from './SpecimenCard';
@@ -46,8 +47,19 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
     };
   }, [previewUrl]);
 
-  const handleImageSelected = async (file: File) => {
+  // GA4: 결과 카드가 노출될 때 1회 (혈액형/나이는 label, 관상은 title이 결과 이름)
+  useEffect(() => {
+    if (step !== 'result' || !result) return;
+    trackEvent('result_view', {
+      quiz_slug: quiz.slug,
+      result_label: result.label ?? result.title,
+      rarity_tier: result.rarityTier,
+    });
+  }, [step, result, quiz.slug]);
+
+  const handleImageSelected = async (file: File, source: 'upload' | 'camera') => {
     if (quiz.slug === 'blood-type' || quiz.slug === 'age-estimate' || quiz.slug === 'face-reading') {
+      trackEvent('scan_start', { quiz_slug: quiz.slug, source });
       const url = URL.createObjectURL(file);
       setPreviewUrl(url);
       setIsScanning(true);
@@ -72,7 +84,7 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    handleImageSelected(file);
+    handleImageSelected(file, 'upload');
   };
 
   const handleReset = () => {
@@ -155,6 +167,7 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
               setStep('result');
             } catch (error) {
               console.error('Failed to predict age', error);
+              trackEvent('scan_error', { quiz_slug: quiz.slug });
               setIsScanning(false);
             }
           };
@@ -194,6 +207,7 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
               setStep('result');
             } catch (error: any) {
               console.error('Failed to predict face reading', error);
+              trackEvent('scan_error', { quiz_slug: quiz.slug });
               setIsScanning(false);
               setErrorMessage(error?.message || '얼굴을 찾지 못했어요, 다른 사진으로 시도해주세요');
               setStep('error');
@@ -292,7 +306,7 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
           accentColor={quiz.accentColor}
           onCapture={(file) => {
             setIsCameraOpen(false);
-            handleImageSelected(file);
+            handleImageSelected(file, 'camera');
           }}
           onCancel={() => {
             setIsCameraOpen(false);
