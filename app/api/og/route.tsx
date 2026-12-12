@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CSSProperties, ReactNode } from 'react';
-import { getQuizBySlug, quizzes } from '@/config/quizzes';
+import { getQuizBySlug } from '@/config/quizzes';
 import type { AccentColor } from '@/types/quiz';
 
 // 링크 미리보기(카톡/X/디스코드 등) 표준 규격
@@ -32,11 +32,15 @@ const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL || 'https://facelab.app')
   .replace(/^https?:\/\//, '')
   .replace(/\/+$/, '');
 
-const PRIVACY_LINE = '사진은 서버로 전송되지 않아요 · 무료';
-
 function rgba(hex: string, alpha: number): string {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+// 설명은 첫 문장만 노출 (". " 기준). 마침표가 끝에만 있는 한 문장짜리 설명은 그대로 사용
+function firstSentence(text: string): string {
+  const i = text.indexOf('. ');
+  return i === -1 ? text : text.slice(0, i + 1);
 }
 
 // 로고 마크 (링 + 스캔 포인트). app/icon.svg 와 같은 비율 — 링 굵기 14%, 점 36% (큰 사이즈는 링을 얇게 보정)
@@ -61,8 +65,32 @@ function Mark({ size }: { size: number }) {
   );
 }
 
+// 로고 마크 + 제목 락업 — 마크 크기는 글자 크기에 비례
+function Lockup({ text, fontSize, fontFamily, fontWeight }: { text: string; fontSize: number; fontFamily: string; fontWeight: number }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: Math.round(fontSize * 0.26) }}>
+      <Mark size={Math.round(fontSize * 0.85)} />
+      <div style={{ display: 'flex', fontFamily, fontWeight, fontSize, lineHeight: 1.1 }}>{text}</div>
+    </div>
+  );
+}
+
+// 우측 장식: 스캔 링 (퀴즈 소개/결과 카드 공통). 중심 (960, 279) = 프레임 본문 영역의 세로 중앙.
+// absolute 좌표는 프레임 패딩(좌우 92 / 상하 64) 안쪽 기준이라 그만큼 빼서 지정
+function Rings({ accent }: { accent: string }) {
+  return (
+    <>
+      <div style={{ display: 'flex', position: 'absolute', left: 703, top: 50, width: 330, height: 330, borderRadius: 999, border: `3px solid ${rgba(accent, 0.28)}` }} />
+      <div style={{ display: 'flex', position: 'absolute', left: 758, top: 105, width: 220, height: 220, borderRadius: 999, border: `3px solid ${rgba(accent, 0.45)}` }} />
+      <div style={{ display: 'flex', position: 'absolute', left: 858, top: 205, width: 20, height: 20, borderRadius: 999, backgroundColor: accent }} />
+    </>
+  );
+}
+
 // 뷰파인더 브라켓 + 스캔라인 (사이트 시그니처를 이미지 규격에 맞춰 인라인 스타일로 표현)
-function Frame({ accent, children }: { accent: string; children: ReactNode }) {
+// 본문은 프레임 안에서 세로 중앙 정렬, 하단 우측에 URL
+// decor는 본문 컨테이너 밖(프레임 최상위)에 둬야 함 — 안에 두면 justify-content: center 때문에 본문 높이에 따라 위치가 밀림
+function Frame({ accent, decor, children }: { accent: string; decor?: ReactNode; children: ReactNode }) {
   const bracket = (pos: CSSProperties, borders: CSSProperties) => (
     <div style={{ display: 'flex', position: 'absolute', width: 56, height: 56, ...pos, ...borders }} />
   );
@@ -91,145 +119,56 @@ function Frame({ accent, children }: { accent: string; children: ReactNode }) {
           position: 'absolute',
           left: 36,
           right: 36,
-          top: 116,
+          top: 512,
           height: 2,
           backgroundImage: `linear-gradient(90deg, ${rgba(accent, 0)}, ${rgba(accent, 0.55)}, ${rgba(accent, 0)})`,
         }}
       />
-      {children}
-    </div>
-  );
-}
-
-function Header({ left, right, accent, showMark = true }: { left: string; right?: string; accent: string; showMark?: boolean }) {
-  return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        {showMark && <Mark size={40} />}
-        <div style={{ display: 'flex', fontFamily: 'Sora', fontWeight: 800, fontSize: 28, letterSpacing: '0.18em', color: accent }}>
-          {left}
-        </div>
+      {decor}
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'center', marginBottom: 36 }}>{children}</div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+        <div style={{ display: 'flex', fontFamily: 'Sora', fontWeight: 800, fontSize: 30, color: PAPER }}>{SITE_HOST}</div>
       </div>
-      {right && (
-        <div style={{ display: 'flex', fontFamily: 'Sora', fontWeight: 800, fontSize: 20, letterSpacing: '0.18em', color: rgba(PAPER, 0.4) }}>
-          {right}
-        </div>
-      )}
     </div>
   );
 }
 
-function Footer() {
-  return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginTop: 'auto' }}>
-      <div style={{ display: 'flex', fontWeight: 500, fontSize: 24, color: rgba(PAPER, 0.55) }}>{PRIVACY_LINE}</div>
-      <div style={{ display: 'flex', fontFamily: 'Sora', fontWeight: 800, fontSize: 26, color: PAPER }}>{SITE_HOST}</div>
-    </div>
-  );
-}
-
-function CtaPill({ accent, label }: { accent: string; label: string }) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        alignSelf: 'flex-start',
-        padding: '14px 40px',
-        borderRadius: 999,
-        backgroundColor: accent,
-        color: accent === COLORS.amber ? INK : '#FFFFFF',
-        fontWeight: 700,
-        fontSize: 32,
-      }}
-    >
-      {label}
-    </div>
-  );
-}
-
-// 홈/기본: 브랜드 카드
+// 홈/기본: 로고 + FaceLab / 슬로건
 function BrandCard() {
   return (
     <Frame accent={COLORS.scan}>
-      <Header left="FACE ANALYSIS LAB" accent={COLORS.scan} showMark={false} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 30, marginTop: 30 }}>
-        <Mark size={112} />
-        <div style={{ display: 'flex', fontFamily: 'Sora', fontWeight: 800, fontSize: 132, lineHeight: 1 }}>FaceLab</div>
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', fontWeight: 700, fontSize: 46, lineHeight: 1.3, marginTop: 22 }}>
+      <Lockup text="FaceLab" fontSize={132} fontFamily="Sora" fontWeight={800} />
+      <div style={{ display: 'flex', flexDirection: 'column', fontWeight: 700, fontSize: 48, lineHeight: 1.35, marginTop: 30 }}>
         <div style={{ display: 'flex' }}>사진 한 장으로 알아보는</div>
         <div style={{ display: 'flex' }}>혈액형 · 나이 · 관상</div>
       </div>
-      <div style={{ display: 'flex', gap: 16, marginTop: 28 }}>
-        {quizzes.map((q) => (
-          <div
-            key={q.slug}
-            style={{
-              display: 'flex',
-              padding: '6px 24px',
-              borderRadius: 999,
-              border: `2px solid ${COLORS[q.accentColor]}`,
-              color: COLORS[q.accentColor],
-              fontWeight: 700,
-              fontSize: 24,
-            }}
-          >
-            {q.title}
-          </div>
-        ))}
-      </div>
-      <Footer />
     </Frame>
   );
 }
 
-// 퀴즈 페이지: 퀴즈 소개 카드
+// 퀴즈 페이지: 로고 + 퀴즈 제목 / 설명 첫 문장
 function QuizCard({ slug }: { slug: string }) {
   const quiz = getQuizBySlug(slug)!;
   const accent = COLORS[quiz.accentColor];
   return (
-    <Frame accent={accent}>
-      {/* 우측 장식: 스캔 링 */}
-      <div style={{ display: 'flex', position: 'absolute', right: 120, top: 150, width: 330, height: 330, borderRadius: 999, border: `3px solid ${rgba(accent, 0.28)}` }} />
-      <div style={{ display: 'flex', position: 'absolute', right: 175, top: 205, width: 220, height: 220, borderRadius: 999, border: `3px solid ${rgba(accent, 0.45)}` }} />
-      <div style={{ display: 'flex', position: 'absolute', right: 275, top: 305, width: 20, height: 20, borderRadius: 999, backgroundColor: accent }} />
-      <Header left={`FACELAB · ${quiz.labNumber}`} accent={accent} />
-      <div style={{ display: 'flex', fontWeight: 700, fontSize: 112, lineHeight: 1.1, marginTop: 34 }}>{quiz.title}</div>
-      <div style={{ display: 'flex', fontWeight: 500, fontSize: 34, lineHeight: 1.5, color: rgba(PAPER, 0.72), maxWidth: 780, marginTop: 14, wordBreak: 'keep-all' }}>
-        {quiz.description}
+    <Frame accent={accent} decor={<Rings accent={accent} />}>
+      <Lockup text={quiz.title} fontSize={104} fontFamily="Plex" fontWeight={700} />
+      <div style={{ display: 'flex', fontWeight: 500, fontSize: 36, lineHeight: 1.5, color: rgba(PAPER, 0.72), maxWidth: 700, marginTop: 28, wordBreak: 'keep-all' }}>
+        {firstSentence(quiz.description)}
       </div>
-      <div style={{ display: 'flex', marginTop: 28 }}>
-        <CtaPill accent={accent} label="지금 무료로 스캔하기" />
-      </div>
-      <Footer />
     </Frame>
   );
 }
 
-// 결과 카드 (?quiz=&result=&accuracy=)
-function ResultCard({ slug, result, accuracy }: { slug: string; result: string; accuracy: number | null }) {
+// 결과 카드 (?quiz=&result=): 로고 + 결과
+function ResultCard({ slug, result }: { slug: string; result: string }) {
   const quiz = getQuizBySlug(slug)!;
   const accent = COLORS[quiz.accentColor];
   const len = Array.from(result).length;
   const resultSize = len <= 4 ? 148 : len <= 7 ? 108 : 78;
   return (
-    <Frame accent={accent}>
-      <Header left={`FACELAB · ${quiz.labNumber}`} accent={accent} />
-      <div style={{ display: 'flex', fontWeight: 500, fontSize: 34, color: rgba(PAPER, 0.62), marginTop: 38 }}>
-        당신의 {quiz.title} 결과는
-      </div>
-      <div style={{ display: 'flex', fontFamily: 'Sora, Plex', fontWeight: 800, fontSize: resultSize, lineHeight: 1.1, marginTop: 8 }}>
-        {result}
-      </div>
-      {accuracy !== null && (
-        <div style={{ display: 'flex', fontWeight: 500, fontSize: 36, color: rgba(PAPER, 0.62), marginTop: 8 }}>
-          일치율 {accuracy}%
-        </div>
-      )}
-      <div style={{ display: 'flex', marginTop: 28 }}>
-        <CtaPill accent={accent} label="나도 해보기" />
-      </div>
-      <Footer />
+    <Frame accent={accent} decor={<Rings accent={accent} />}>
+      <Lockup text={result} fontSize={resultSize} fontFamily="Sora, Plex" fontWeight={800} />
     </Frame>
   );
 }
@@ -239,21 +178,18 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const quizSlug = searchParams.get('quiz');
     const rawResult = searchParams.get('result');
-    const rawAccuracy = searchParams.get('accuracy');
 
     // quiz가 없으면 브랜드 카드. 있는데 모르는 slug면 400
     if (quizSlug && !getQuizBySlug(quizSlug)) {
       return new Response('Invalid quiz slug', { status: 400 });
     }
 
-    // 임의 문구가 우리 도메인 이미지로 찍히지 않도록 길이 제한
+    // 임의 문구가 우리 도메인 이미지로 찍히지 않도록 길이 제한 (accuracy 등 그 외 파라미터는 무시)
     const result = rawResult ? Array.from(rawResult.trim()).slice(0, 14).join('') : '';
-    const parsedAccuracy = rawAccuracy ? Number.parseInt(rawAccuracy, 10) : NaN;
-    const accuracy = Number.isFinite(parsedAccuracy) ? Math.min(100, Math.max(0, parsedAccuracy)) : null;
 
     let card: ReactNode;
     if (quizSlug && result) {
-      card = <ResultCard slug={quizSlug} result={result} accuracy={accuracy} />;
+      card = <ResultCard slug={quizSlug} result={result} />;
     } else if (quizSlug) {
       card = <QuizCard slug={quizSlug} />;
     } else {
