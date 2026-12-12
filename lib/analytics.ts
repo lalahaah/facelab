@@ -19,8 +19,9 @@ export type AnalyticsEvent =
   | 'scan_error' // 분석 실패(얼굴 미검출 등). { quiz_slug }
   | 'result_view' // 결과 카드 노출. { quiz_slug, result_label, rarity_tier }
   | 'share_click' // "결과 공유하기" 클릭. { quiz_slug }
-  | 'share_complete' // 공유 시트에서 공유 완료 또는 다운로드 폴백. { quiz_slug, method: 'native' | 'download' }
-  | 'save_click'; // "이미지 저장" 클릭. { quiz_slug }
+  | 'share_complete' // 공유 완료(기기 공유창/다운로드 폴백) 또는 PC 메뉴 선택. { quiz_slug, method: 'native' | 'download' | 'x' | 'facebook' | 'threads' | 'copy' }
+  | 'save_click' // "이미지 저장" 클릭. { quiz_slug }
+  | 'cross_link_click'; // 결과 화면 "다른 스캔도 해보기" 클릭. { quiz_slug: 현재 퀴즈, target_slug: 이동할 퀴즈 }
 
 export function trackEvent(name: AnalyticsEvent, params?: EventParams): void {
   if (typeof window === 'undefined') return;

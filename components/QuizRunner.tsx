@@ -11,6 +11,7 @@ import ScanSequence from './ScanSequence';
 import ResultReveal from './ResultReveal';
 import SpecimenCard from './SpecimenCard';
 import ShareButtons from './ShareButtons';
+import OtherScans from './OtherScans';
 import CameraCapture from './CameraCapture';
 
 const ACCENT_COLOR_MAP: Record<AccentColor, string> = {
@@ -277,6 +278,7 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
             accentColor={quiz.accentColor}
             onReset={handleReset}
           />
+          <OtherScans currentSlug={quiz.slug} />
         </div>
       );
     }
