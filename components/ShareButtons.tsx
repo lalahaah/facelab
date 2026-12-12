@@ -127,6 +127,8 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
         title: headline,
         description: '사진 한 장으로 해보는 무료 스캔 · 사진은 서버에 저장되지 않아요',
         imageUrl: `${SITE_URL}/api/og?${imageParams.toString()}`,
+        imageWidth: 1200,
+        imageHeight: 630,
         url: shareUrl,
         buttonTitle: '나도 해보기',
       });

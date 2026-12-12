@@ -20,6 +20,9 @@ export interface KakaoFeedMessage {
   title: string;
   description: string;
   imageUrl: string;
+  /** 이미지 원본 크기 — 지정하지 않으면 카카오가 정사각형으로 잘라 보여준다 (OG 이미지는 1200x630) */
+  imageWidth: number;
+  imageHeight: number;
   /** 카드 본문/버튼이 이동할 주소 (카카오 콘솔에 등록한 도메인이어야 함) */
   url: string;
   buttonTitle: string;
@@ -98,6 +101,8 @@ export function sendKakaoFeed(message: KakaoFeedMessage): boolean {
       title: message.title,
       description: message.description,
       imageUrl: message.imageUrl,
+      imageWidth: message.imageWidth,
+      imageHeight: message.imageHeight,
       link,
     },
     buttons: [{ title: message.buttonTitle, link }],
