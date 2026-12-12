@@ -42,7 +42,7 @@ export default function PrivacyPage() {
           <h2 className="font-semibold text-ink text-lg mb-2">문의처</h2>
           <p>
             개인정보 처리와 관련된 문의 사항은 다음 이메일로 연락해 주시기 바랍니다:<br />
-            <a href="mailto:contact@facelab.app" className="text-ink font-medium hover:underline">contact@facelab.app</a>
+            <a href="mailto:nextidealab.ai@gmail.com" className="text-ink font-medium hover:underline">nextidealab.ai@gmail.com</a>
           </p>
         </section>
 

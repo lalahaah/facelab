@@ -32,7 +32,7 @@ export default function AboutPage() {
           <h2 className="font-semibold text-ink text-lg mb-2">만든 사람</h2>
           <p>
             FaceLab 팀<br />
-            <a href="mailto:contact@facelab.app" className="text-ink font-medium hover:underline">contact@facelab.app</a>
+            <a href="mailto:nextidealab.ai@gmail.com" className="text-ink font-medium hover:underline">nextidealab.ai@gmail.com</a>
           </p>
         </section>
       </div>
