@@ -74,7 +74,7 @@ facelab/
 
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
-| GET | `/api/og` | `?quiz=&result=` | PNG (OG 이미지, 링크 미리보기용) |
+| GET | `/api/og` | (없음) / `?quiz=` / `?quiz=&result=&accuracy=` | PNG 1200×630 (OG 이미지, 링크 미리보기용). 없음=브랜드 카드, quiz만=퀴즈 소개 카드, result까지=결과 카드. 잘못된 quiz는 400 |
 
 사용자 사진이 들어간 실제 공유 이미지는 서버 API가 아니라 `ShareButtons`가
 브라우저에서 `SpecimenCard`를 캡처해서 만든다 (서버로 사진 전송 없음).
@@ -86,7 +86,7 @@ facelab/
 - [x] **TASK-003** 홈페이지 정적 마크업 (`wireframe_main.html` → JSX)
 - [x] **TASK-004** `quizzes` config 구조 + `/quiz/[slug]` 라우팅
 - [x] **TASK-006** OG 이미지 공유카드 API
-  - 📌 백로그(TASK-006B): 브랜드 폰트(IBM Plex Sans KR) 임베딩 — 지금은 기본 폰트로 fallback, 한글 깨짐은 없음
+  - ✅ TASK-006B(브랜드 폰트 IBM Plex Sans KR/Sora 임베딩)는 TASK-012에서 해결 (2026-12-12)
 - [x] **TASK-007** Firebase Firestore 연결 + write-only 결과 로그
 - [x] **TASK-008** 정책 페이지 3종 (개인정보처리방침/이용약관/About)
 - [x] **TASK-009** AdSense Auto Ads 스크립트 삽입
@@ -120,7 +120,7 @@ facelab/
 ## 7. 남은 것 / 다음에 결정할 것
 
 - [x] TASK-005-A3 이미지 캡처 정상 동작 재확인
-- [ ] TASK-006B 공유카드 API 브랜드 폰트 임베딩 (선택)
+- [x] TASK-006B 공유카드 API 브랜드 폰트 임베딩 — TASK-012에 통합 완료 (2026-12-12)
 - [ ] 나이 측정 모델 정확도 보강 여부 판단 (데이터 추가 학습 등)
 - [ ] `facelab.app` 도메인 연결 시점 결정 → 연결 시 `NEXT_PUBLIC_SITE_URL` 값 변경 +
       `public/robots.txt`의 Sitemap 라인 수동 수정 필요 (정적 파일이라 env 자동 반영 안 됨)
@@ -141,7 +141,12 @@ facelab/
 - [x] **TASK-011** 공유 루프 복구 — 카드 푸터에 사이트 주소(`NEXT_PUBLIC_SITE_URL` 자동 추출) + 공유 문구에 퀴즈 링크/UTM
       (`SpecimenCard.tsx`, `ShareButtons.tsx`). 실기기 검증 완료. 카드에 박힌 주소는 도메인 변경 시 갱신 불가 →
       구 주소(`thefacelab.vercel.app`)는 Vercel에서 계속 유지할 것.
-- [ ] **TASK-012** 링크 미리보기 — 1200×630 OG 이미지를 홈/퀴즈별로 연결, `/api/og` nodejs 런타임 전환 + 브랜드 폰트 임베딩(006B 통합)
+- [x] **TASK-012** 링크 미리보기 — 1200×630 OG 이미지를 홈/퀴즈별로 연결, `/api/og` nodejs 런타임 전환 + 브랜드 폰트 임베딩(006B 통합)
+      (`api/og/route.tsx`, `layout.tsx`, `quiz/[slug]/page.tsx`, `assets/fonts/`). 검증 완료 (2026-12-12).
+  - 카드 3종: 브랜드(`/api/og`) / 퀴즈 소개(`?quiz=`) / 결과(`?quiz=&result=&accuracy=`, result 14자 제한)
+  - 폰트는 서브셋(KS X 1001 + 레포 사용 글자). 문구뱅크에 희귀 글자 추가 시 `assets/fonts/README.md` 참고해 재생성
+  - `app/icon.tsx` edge 선언 제거로 빌드의 Edge deprecated 경고 해소 (지정 파일 외 수정, 사용자 승인)
+  - 카카오/페이스북/X 디버거에서 링크 캐시 초기화 필요 (배포 후)
 - [ ] **TASK-013** GA4 이벤트 (`scan_start`, `result_view`, `share_click`, `save_click`)
 - [ ] **TASK-014** 결과 화면 "다른 스캔도 해보기" 크로스 링크
 - [ ] **TASK-015** SEO 콘텐츠 (퀴즈별 설명/FAQ/JSON-LD + 결과 유형별 정적 페이지) — AdSense 승인 요건 겸용
