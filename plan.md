@@ -222,6 +222,8 @@ facelab/
   - 메시지: 제목=결과 헤드라인, 이미지=`/api/og?quiz=&result=`, 버튼 "나도 해보기", 링크=기존 공유 URL(UTM 동일). GA4 `share_complete` method `kakao`
   - 설정: 카카오 개발자 콘솔 앱 "FaceLab" JavaScript 키 + JS SDK 도메인 `https://thefacelab.app` 등록, Vercel `NEXT_PUBLIC_KAKAO_JS_KEY`(Config 타입, Production).
     키 미설정 시 버튼·SDK 비활성. 도메인 변경 시 콘솔의 JS SDK 도메인도 함께 변경할 것
+  - 이미지: 카카오 피드는 가로형(1200x630) 이미지를 정사각형으로 중앙 크롭하고 `imageWidth/Height`로도 못 막음 → 카카오 공유는 `/api/og?...&shape=square`(800x800, 결과 카드 전용)를 사용.
+    카카오 콘솔은 JS SDK 도메인 외에 **앱 > 제품 링크 관리 > 웹 도메인**에도 `https://thefacelab.app` 등록 필요(미등록 시 버튼/링크 동작 안 함)
   - 부수 수정: `ShareButtons.tsx`의 기존 lint 에러(`catch (err: any)`) 제거. 저장소 전체 lint에는 다른 파일의 기존 에러가 남아 있음(별도 정리 후보)
 - [ ] 코드 밖: 릴스/틱톡 데모, 커뮤니티 결과 인증 시딩, 네이버 블로그 키워드 (011~013 이후)
 
