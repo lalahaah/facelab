@@ -231,8 +231,9 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
       link.href = dataUrl;
       link.click();
       trackEvent('share_complete', { quiz_slug: quizSlug, method: 'download' });
-    } catch (err: any) {
-      if (err?.name !== 'AbortError') {
+    } catch (err: unknown) {
+      // 공유 시트 취소는 DOMException(AbortError) — instanceof 대신 name만 확인해 기존 동작 유지
+      if ((err as { name?: string } | null)?.name !== 'AbortError') {
         console.error('Failed to share image', err);
         // 공유 실패 시 다운로드로 폴백
         try {

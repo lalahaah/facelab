@@ -218,6 +218,11 @@ facelab/
     ⑤ 배포 후 서치 콘솔·네이버 서치어드바이저 sitemap 재제출 + 색인 요청(사용자 작업)
 - [x] **TASK-017** 혈액형 퀴즈 소개 문구 정정 (2026-12-12 완료) — 홈 카드(`app/page.tsx`)·`config/quizzes/blood-type.ts`의
   "AI가 얼굴 특징에서 혈액형 패턴을 찾아드려요" → "재미용 혈액형 스캔, 실제 혈액형과는 무관해요". 스캔 중 애니메이션 문구(`QuizRunner.tsx`)는 연출로 유지
+- [x] **TASK-018** 카카오톡 공유 (2026-12-12 완료) — `lib/kakao.ts`(SDK 2.8.5 + SRI 지연 로드/초기화/feed 전송) + `ShareButtons.tsx` "카카오톡으로 공유하기" 버튼
+  - 메시지: 제목=결과 헤드라인, 이미지=`/api/og?quiz=&result=`, 버튼 "나도 해보기", 링크=기존 공유 URL(UTM 동일). GA4 `share_complete` method `kakao`
+  - 설정: 카카오 개발자 콘솔 앱 "FaceLab" JavaScript 키 + JS SDK 도메인 `https://thefacelab.app` 등록, Vercel `NEXT_PUBLIC_KAKAO_JS_KEY`(Config 타입, Production).
+    키 미설정 시 버튼·SDK 비활성. 도메인 변경 시 콘솔의 JS SDK 도메인도 함께 변경할 것
+  - 부수 수정: `ShareButtons.tsx`의 기존 lint 에러(`catch (err: any)`) 제거. 저장소 전체 lint에는 다른 파일의 기존 에러가 남아 있음(별도 정리 후보)
 - [ ] 코드 밖: 릴스/틱톡 데모, 커뮤니티 결과 인증 시딩, 네이버 블로그 키워드 (011~013 이후)
 
 ## 8. 사전 커밋 체크 (매 태스크 공통)
