@@ -48,6 +48,21 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
     };
   }, [previewUrl]);
 
+  // 나이 측정: 페이지가 한가해지면 모델/얼굴 탐지기를 미리 받아 둔다(사진 고르는 동안 로딩이 끝나 있게).
+  // 데이터 절약 모드나 느린 회선에서는 건너뛰고, 그 경우엔 사진 선택 시점(스캔 연출 중)에 로드한다.
+  useEffect(() => {
+    if (quiz.slug !== 'age-estimate') return;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (conn?.saveData || (conn?.effectiveType && /^(slow-2g|2g|3g)$/.test(conn.effectiveType))) return;
+    const start = () => import('@/lib/predictors/ageEstimate').then((m) => m.preloadAgeModels()).catch(() => {});
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(start, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(start, 1500);
+    return () => window.clearTimeout(timer);
+  }, [quiz.slug]);
+
   // GA4: 결과 카드가 노출될 때 1회 (혈액형/나이는 label, 관상은 title이 결과 이름)
   useEffect(() => {
     if (step !== 'result' || !result) return;
@@ -66,6 +81,10 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
       setIsScanning(true);
       setErrorMessage(null);
       setStep('scanning');
+      // 나이 측정: 스캔 연출(2.4초) 동안 모델/얼굴 탐지기를 미리 받아 둔다
+      if (quiz.slug === 'age-estimate') {
+        import('@/lib/predictors/ageEstimate').then((m) => m.preloadAgeModels()).catch(() => {});
+      }
     } else {
       console.log('Selected file:', file.name);
       

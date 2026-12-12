@@ -1,6 +1,6 @@
 import { load, CustomMobileNet } from '@teachablemachine/image';
 import { generateCardNumber } from './hash';
-import { detectLargestFace } from './faceDetector';
+import { detectLargestFace, getFaceDetector } from './faceDetector';
 
 // 모델은 UTKFace처럼 얼굴이 프레임을 꽉 채운 사진으로 학습됐다. 일반 사진을 통째로 넣으면
 // 정확도가 크게 떨어지고(특히 20대가 거의 안 나옴) 얼굴 검출 → 학습 프레임으로 크롭 후 입력하면 회복된다.
@@ -60,6 +60,22 @@ function getModel(): Promise<CustomMobileNet> {
     modelPromise = load(modelURL, metadataURL);
   }
   return modelPromise;
+}
+
+/**
+ * 모델 미리 로드 + 워밍업. 사진을 고르는 순간(스캔 연출 2.4초 동안) 호출해 두면
+ * 모델 다운로드와 첫 추론 지연(WebGL 셰이더 컴파일)이 연출 시간에 가려진다. 실패해도 조용히 무시(실제 예측 때 다시 시도).
+ */
+export function preloadAgeModels(): void {
+  Promise.all([getModel(), getFaceDetector()])
+    .then(async ([model, detector]) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = MODEL_INPUT_SIZE;
+      canvas.height = MODEL_INPUT_SIZE;
+      await model.predict(canvas);
+      await detector.estimateFaces(canvas);
+    })
+    .catch(() => {});
 }
 
 export async function predictAge(imageElement: HTMLImageElement): Promise<AgePrediction> {
