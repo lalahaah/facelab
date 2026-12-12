@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://facelab.app';
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app';
 
 export const metadata: Metadata = {
   title: 'FaceLab — 사진 한 장으로 알아보는 혈액형·나이·관상',
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     description: 'AI가 브라우저에서 바로 분석해요. 사진은 저장되지 않습니다. 혈액형, 나이, 관상을 무료로 확인해보세요.',
     images: ['/api/og'],
   },
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://facelab.app'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app'),
   verification: {
     google: 'CPysx2ERXBLCxjoV6pZGsa7x2mGZsYrYnFiBQep4Buc',
     other: {

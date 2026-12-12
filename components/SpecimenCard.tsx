@@ -12,7 +12,7 @@ const ACCENT_HEX: Record<AccentColor, string> = {
 
 // 카드 하단에 새길 사이트 주소 — NEXT_PUBLIC_SITE_URL에서 자동 추출 (도메인 변경 시 코드 수정 불필요)
 // 반드시 process.env.NEXT_PUBLIC_SITE_URL 직접 참조여야 빌드 시 인라인됨 (동적 접근 금지)
-const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL || 'https://facelab.app')
+const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app')
   .replace(/^https?:\/\//, '')
   .replace(/\/+$/, '');
 

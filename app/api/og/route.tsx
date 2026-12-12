@@ -28,7 +28,7 @@ const COLORS: Record<AccentColor, string> = {
 };
 
 // 반드시 process.env.NEXT_PUBLIC_SITE_URL 직접 참조 (카드/공유 링크와 동일한 방식)
-const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL || 'https://facelab.app')
+const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app')
   .replace(/^https?:\/\//, '')
   .replace(/\/+$/, '');
 

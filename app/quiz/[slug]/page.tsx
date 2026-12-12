@@ -27,7 +27,7 @@ export async function generateMetadata({
     };
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://facelab.app';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app';
 
   // 공유 링크(?result=AB형)로 들어온 경우 링크 미리보기에 결과 이름을 띄운다 (OG 라우트와 같은 14자 제한)
   const result = typeof rawResult === 'string' ? Array.from(rawResult.trim()).slice(0, 14).join('') : '';
