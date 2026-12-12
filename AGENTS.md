@@ -6,7 +6,7 @@
 ## 프로젝트 개요
 
 - **이름**: FaceLab (페이스랩)
-- **도메인**: facelab.app
+- **도메인**: thefacelab.app (apex가 정식 주소, www·구 vercel.app 주소는 308 리다이렉트)
 - **한 줄 설명**: 사진 한 장으로 혈액형/나이/관상을 분석하는 AI 얼굴 분석 퀴즈 플랫폼
 - **수익 모델**: Google AdSense
 - **트래픽 전략**: 결과 공유 카드(인스타 스토리) 바이럴 + SEO
@@ -16,11 +16,11 @@
 
 | 영역 | 선택 |
 |---|---|
-| Framework | Next.js 14, App Router, TypeScript |
+| Framework | Next.js 16.3.0 (Turbopack), React 19, App Router, TypeScript |
 | Styling | Tailwind CSS |
 | UI | shadcn/ui |
 | AI 추론 | TensorFlow.js — **클라이언트(브라우저)에서만 실행, 서버 전송 없음** |
-| DB | Supabase (Postgres) |
+| DB | Firebase Firestore (클라이언트 SDK, write-only 결과 로그) |
 | 배포 | Vercel |
 | 패키지 매니저 | pnpm |
 
@@ -85,6 +85,7 @@ google-services.json
 | 2026-12-12 | TASK-016-A | 크롬 계열 공유 이미지 한글 baseline 깨짐 수정(카드 한글 요소 letter-spacing 제거) |
 | 2026-12-12 | TASK-016-B | PC SNS 공유 메뉴(X/페이스북/스레드/링크 복사) + 공유 링크 미리보기에 결과 이름 반영 |
 | 2026-12-12 | TASK-014 | 결과 화면 "다른 스캔도 해보기" 크로스 링크 + cross_link_click 이벤트 |
+| 2026-12-12 | TASK-A | 도메인 thefacelab.app 전환(가비아 DNS, apex 정식 주소, www·구 vercel.app 308) + 코드 기본값/robots.txt/문의 메일 변경 + 구글·네이버 소유권 태그 및 서치 콘솔·서치어드바이저 재등록 |
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -9,10 +9,8 @@
 - [x] Vercel 신규 프로젝트 생성 (`facelab`)
 - [x] Firebase 신규 프로젝트 생성 (Firestore 활성화)
 - [x] GitHub 신규 레포 생성 (`lalahaah/facelab`)
-- [ ] `facelab.app` 도메인 연결 — 구매는 완료, **연결은 의도적으로 보류**. 현재
-      `https://thefacelab.vercel.app`로 운영 중 (2026-12-11 변경, 구 `facelab-eosin`은
-      307 리다이렉트). AdSense 심사 신청 전에는
-      반드시 연결 필요 (vercel.app 서브도메인은 승인 어려움)
+- [x] `thefacelab.app` 도메인 연결 완료 (2026-12-12, 상세는 7-1절 TASK-A). `facelab.app`은 타인이 이미
+      등록해 구매 불가였음. AdSense의 자체 도메인 조건은 충족, 심사 신청 자체는 트래픽 확보 후
 
 ## 1. 프로젝트 구조
 
@@ -127,8 +125,8 @@ facelab/
 - [x] TASK-005-A3 이미지 캡처 정상 동작 재확인
 - [x] TASK-006B 공유카드 API 브랜드 폰트 임베딩 — TASK-012에 통합 완료 (2026-12-12)
 - [ ] 나이 측정 모델 정확도 보강 여부 판단 (데이터 추가 학습 등)
-- [ ] `facelab.app` 도메인 연결 시점 결정 → 연결 시 `NEXT_PUBLIC_SITE_URL` 값 변경 +
-      `public/robots.txt`의 Sitemap 라인 수동 수정 필요 (정적 파일이라 env 자동 반영 안 됨)
+- [x] 도메인 확정·연결 → `thefacelab.app` (2026-12-12, TASK-A). `NEXT_PUBLIC_SITE_URL` 변경 +
+      `public/robots.txt`의 Sitemap 라인 수정 반영 완료 (robots.txt는 정적 파일이라 도메인 변경 시 수동 수정 필요)
 - [x] vercel.app 서브도메인 `facelab-eosin` → `thefacelab` 변경 (Vercel 도메인 추가, `NEXT_PUBLIC_SITE_URL`,
       `public/robots.txt` Sitemap 반영 완료)
 - [x] 새 도메인 `thefacelab.vercel.app`으로 Google Search Console / 네이버 서치어드바이저 속성 재등록
@@ -145,7 +143,7 @@ facelab/
 
 - [x] **TASK-011** 공유 루프 복구 — 카드 푸터에 사이트 주소(`NEXT_PUBLIC_SITE_URL` 자동 추출) + 공유 문구에 퀴즈 링크/UTM
       (`SpecimenCard.tsx`, `ShareButtons.tsx`). 실기기 검증 완료. 카드에 박힌 주소는 도메인 변경 시 갱신 불가 →
-      구 주소(`thefacelab.vercel.app`)는 Vercel에서 계속 유지할 것.
+      구 주소(`thefacelab.vercel.app`)는 Vercel에서 계속 유지할 것 (현재 `thefacelab.app`으로 308 리다이렉트, TASK-A).
 - [x] **TASK-012** 링크 미리보기 — 1200×630 OG 이미지를 홈/퀴즈별로 연결, `/api/og` nodejs 런타임 전환 + 브랜드 폰트 임베딩(006B 통합)
       (`api/og/route.tsx`, `layout.tsx`, `quiz/[slug]/page.tsx`, `assets/fonts/`). 검증 완료 (2026-12-12).
   - 카드 3종: 브랜드(`/api/og`) / 퀴즈 소개(`?quiz=`) / 결과(`?quiz=&result=`, result 14자 제한)
@@ -171,6 +169,8 @@ facelab/
   - `method` 값: `native`(기기 공유창), `download`(공유 미지원 폴백), `x`·`facebook`·`threads`·`copy`(PC 메뉴, 메뉴 클릭 = 의도이지 게시 확정 아님)
   - **GA4 관리 화면 설정 필요**: 맞춤 측정기준(범위=이벤트) `quiz_slug`, `result_label`, `rarity_tier`, `source`, `method` 등록(완료),
     `share_complete`·`save_click`은 주요 이벤트로 표시. 맞춤 측정기준은 등록 이후 데이터만 쌓이며 리포트 반영에 24~48시간
+  - 2026-12-12 상태: 실시간 보고서에서 이벤트 수신 확인. 관리 > 이벤트 목록에는 아직 기본 4종만 표시(반영 지연 24h).
+    주요 이벤트 지정은 선택 사항이며 **소급 적용되지 않음** (목록에 뜨면 별표, 또는 관리 > 주요 이벤트 > 새 주요 이벤트에서 이름 직접 입력)
   - 이벤트 목록(관리 > 이벤트)은 이름만 표시·갱신 지연 24h. 파라미터는 탐색(Explore)에서 확인
 - [x] **TASK-016-A** 공유 이미지 한글 baseline 깨짐 수정 — 검증 완료 (2026-12-12)
       (`components/SpecimenCard.tsx`)
@@ -190,7 +190,21 @@ facelab/
   - 결과 화면 공유/저장 버튼 아래에 `config/quizzes` 목록에서 현재 퀴즈를 뺀 나머지를 카드로 표시(퀴즈 추가 시 수정 불필요).
     카드 = 퀴즈 번호 + 제목 + 설명 첫 문장 + `스캔 시작 →`, 액센트 색은 퀴즈별. 공유 이미지(`cardRef`)에는 포함되지 않음
   - 이벤트 `cross_link_click{quiz_slug: 출발 퀴즈, target_slug: 이동 대상}`. **내부 링크에는 UTM을 붙이지 않는다**(GA4 세션 유입 출처가 덮어써짐)
-  - GA4 맞춤 측정기준 `target_slug`(범위=이벤트) 등록 필요 (완료 여부는 사용자 확인)
+  - GA4 맞춤 측정기준 `target_slug`(범위=이벤트) 등록 완료 (2026-12-12 사용자 확인)
+- [x] **TASK-A** 도메인 `thefacelab.app` 전환 — 검증 완료 (2026-12-12)
+      (`app/layout.tsx`, `app/quiz/[slug]/page.tsx`, `app/sitemap.ts`, `app/api/og/route.tsx`, `components/ShareButtons.tsx`,
+      `components/SpecimenCard.tsx`, `public/robots.txt`, `app/about/page.tsx`, `app/privacy/page.tsx`)
+  - 배경: `facelab.app`은 타인 등록으로 구매 불가 → `thefacelab.app`을 가비아에서 구매. 정식(canonical) 주소 = apex `https://thefacelab.app` (www 없음)
+  - DNS(가비아, 네임서버는 가비아 유지): `A @ 216.150.1.1`, `CNAME www 38aaafa5219f00d6.vercel-dns-017.com.` (Vercel 프로젝트별 안내값)
+  - Vercel Domains: `thefacelab.app` = Production / `www.thefacelab.app`·`thefacelab.vercel.app`·`facelab-eosin.vercel.app` → 모두 `thefacelab.app`으로
+    **308** (경로·`utm_*`·`?result=` 유지 확인). 공유 카드·기존 공유 링크에 구 주소가 박혀 있으므로 vercel.app 도메인은 삭제하지 말 것
+  - `NEXT_PUBLIC_SITE_URL` = `https://thefacelab.app` (Production). 코드 기본값(fallback)과 `public/robots.txt` Sitemap도 새 주소로 변경
+  - 문의 메일: 개인정보처리방침/About을 `nextidealab.ai@gmail.com`으로 변경 (구 `contact@facelab.app`은 수신 불가 주소였음)
+  - 검색엔진: 구글 서치 콘솔(URL 접두어 `https://thefacelab.app`)·네이버 서치어드바이저 신규 속성 등록 + 사이트맵 제출 완료.
+    소유권 태그는 `layout.tsx`에 기존 값을 유지한 채 추가(구글 2개/네이버 3개). **구글 HTML 태그 값은 속성마다 다르다**(계정 공통 아님) →
+    속성 추가 시 새 값을 `verification.google` 배열에 추가할 것. 구 속성(`facelab-eosin`, `thefacelab.vercel.app`)은 삭제하지 않고 유지
+  - 후속 확인: 카카오/페이스북/X 링크 미리보기 캐시 초기화(새 주소). `architecture_research.md`·`wireframe_main.html`에는 구 표기 `facelab.app`이
+    남아 있음(과거 문서라 이번 범위에서 수정하지 않음)
 - [ ] **TASK-015** SEO 콘텐츠 (퀴즈별 설명/FAQ/JSON-LD + 결과 유형별 정적 페이지) — AdSense 승인 요건 겸용
 - [ ] 코드 밖: 릴스/틱톡 데모, 커뮤니티 결과 인증 시딩, 네이버 블로그 키워드 (011~013 이후)
 
