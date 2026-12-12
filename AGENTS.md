@@ -80,6 +80,7 @@ google-services.json
 | 2026-12-11 | TASK-005-A3 | 이미지 캡처 재검증 + 표본 카드 액센트 색 폴백 수정 |
 | 2026-12-11 | TASK-011 | 공유 카드에 사이트 주소 + 공유 링크(UTM) 추가 |
 | 2026-12-12 | TASK-012 | 링크 미리보기 OG 이미지 연결 + /api/og 개편(폰트 임베딩, nodejs 런타임, TASK-006B 통합) + icon.tsx edge 제거 |
+| 2026-12-12 | TASK-012-B | 로고 기반 파비콘(favicon.ico/icon.svg/apple-icon) + OG 이미지 로고 적용 및 텍스트 정리 |
 
 <!-- BEGIN:nextjs-agent-rules -->
 

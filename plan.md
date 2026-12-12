@@ -27,8 +27,13 @@ facelab/
 │   ├── terms/page.tsx
 │   ├── about/page.tsx
 │   ├── sitemap.ts
+│   ├── favicon.ico                 # 로고 기반 파비콘 (16/32/48)
+│   ├── icon.svg                    # 벡터 아이콘 (로고 규격은 7-1절 TASK-012-B)
+│   ├── apple-icon.png              # iOS 홈 화면용 180px
 │   └── api/
-│       └── og/route.tsx
+│       └── og/route.tsx            # OG 이미지 (nodejs 런타임, 브랜드 폰트 임베딩)
+├── assets/
+│   └── fonts/                      # /api/og 전용 서브셋 폰트 (서버 전용, README 참고)
 ├── components/
 │   ├── ViewfinderFrame.tsx         # 브라켓+스캔라인 시그니처 컴포넌트
 │   ├── QuizCard.tsx
@@ -74,7 +79,7 @@ facelab/
 
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
-| GET | `/api/og` | (없음) / `?quiz=` / `?quiz=&result=&accuracy=` | PNG 1200×630 (OG 이미지, 링크 미리보기용). 없음=브랜드 카드, quiz만=퀴즈 소개 카드, result까지=결과 카드. 잘못된 quiz는 400 |
+| GET | `/api/og` | (없음) / `?quiz=` / `?quiz=&result=` | PNG 1200×630 (OG 이미지, 링크 미리보기용). 없음=브랜드 카드, quiz만=퀴즈 소개 카드, result까지=결과 카드(14자 제한). 잘못된 quiz는 400. 그 외 파라미터는 무시 |
 
 사용자 사진이 들어간 실제 공유 이미지는 서버 API가 아니라 `ShareButtons`가
 브라우저에서 `SpecimenCard`를 캡처해서 만든다 (서버로 사진 전송 없음).
@@ -143,10 +148,20 @@ facelab/
       구 주소(`thefacelab.vercel.app`)는 Vercel에서 계속 유지할 것.
 - [x] **TASK-012** 링크 미리보기 — 1200×630 OG 이미지를 홈/퀴즈별로 연결, `/api/og` nodejs 런타임 전환 + 브랜드 폰트 임베딩(006B 통합)
       (`api/og/route.tsx`, `layout.tsx`, `quiz/[slug]/page.tsx`, `assets/fonts/`). 검증 완료 (2026-12-12).
-  - 카드 3종: 브랜드(`/api/og`) / 퀴즈 소개(`?quiz=`) / 결과(`?quiz=&result=&accuracy=`, result 14자 제한)
+  - 카드 3종: 브랜드(`/api/og`) / 퀴즈 소개(`?quiz=`) / 결과(`?quiz=&result=`, result 14자 제한)
   - 폰트는 서브셋(KS X 1001 + 레포 사용 글자). 문구뱅크에 희귀 글자 추가 시 `assets/fonts/README.md` 참고해 재생성
   - `app/icon.tsx` edge 선언 제거로 빌드의 Edge deprecated 경고 해소 (지정 파일 외 수정, 사용자 승인)
   - 카카오/페이스북/X 디버거에서 링크 캐시 초기화 필요 (배포 후)
+- [x] **TASK-012-B** 로고 기반 파비콘 + OG 이미지 정리 — 검증 완료 (2026-12-12)
+      (`app/favicon.ico`, `app/icon.svg`, `app/apple-icon.png`, `api/og/route.tsx`; `app/icon.tsx` 삭제)
+  - 로고 컨셉(링 + scan 블루 점)은 유지. 작은 크기용으로만 광학 보정(링 굵게, ink 타일 위 paper 링).
+    `favicon.ico`는 create-next-app 기본 파일이었음 → FaceLab 로고로 교체(16/32/48)
+  - **로고 규격**: 64×64 viewBox, ink(`#12141A`) 타일 rx14 / 링 중심 반지름 19·굵기 6 (paper `#F5F6F2`) /
+    점 반지름 8 (scan `#2D5BFF`). 링 굵기 ≈ 지름의 14%, 점 ≈ 36% (헤더용 큰 마크는 링 6%). 점은 퀴즈 액센트와 무관하게 항상 scan 블루
+  - OG 카드는 텍스트 최소화: 홈=로고+FaceLab+슬로건 / 퀴즈=로고+제목+설명 **첫 문장**(`". "` 기준) / 결과=로고+결과값, 전부 우하단 URL.
+    꺽쇠 프레임·스캔 링·스캔라인은 유지. `accuracy` 파라미터는 받아도 무시
+  - 사이트 헤더 로고 마크는 `page.tsx`, `quiz/[slug]/page.tsx`에 복사돼 있음 → 추후 `Logo.tsx`로 통합 후보 (이번 범위 밖)
+  - 파비콘은 브라우저 캐시가 길어 배포 후 강력 새로고침 필요, 구글 검색 아이콘은 재크롤링에 수일~수주
 - [ ] **TASK-013** GA4 이벤트 (`scan_start`, `result_view`, `share_click`, `save_click`)
 - [ ] **TASK-014** 결과 화면 "다른 스캔도 해보기" 크로스 링크
 - [ ] **TASK-015** SEO 콘텐츠 (퀴즈별 설명/FAQ/JSON-LD + 결과 유형별 정적 페이지) — AdSense 승인 요건 겸용
