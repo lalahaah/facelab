@@ -91,11 +91,15 @@ const SpecimenCard = forwardRef<HTMLDivElement, SpecimenCardProps>(
 
         {/* Result Label / Title */}
         <div className="text-center mb-5">
-          <p className={`font-display font-black mb-1 tracking-tight leading-tight ${displayTitle && displayTitle.length > 4 ? 'text-3xl' : 'text-5xl'}`}>
+          {/* 한글이 든 요소에는 letter-spacing(tracking-*)을 쓰지 않는다: html2canvas-pro가 자간이 있으면
+              글자별로 그리면서 한글만 ideographic baseline으로 옮겨, 크롬 계열 캡처에서 한글이 위로 뜬다 */}
+          <p className={`font-display font-black mb-1 leading-tight ${displayTitle && displayTitle.length > 4 ? 'text-3xl' : 'text-5xl'}`}>
             {displayTitle}
           </p>
           {accuracy !== undefined && (
-            <p className="text-xs font-mono text-paper/60 tracking-wider">일치율 {accuracy}%</p>
+            <p className="text-xs font-mono text-paper/60">
+              일치율 <span className="tracking-wider">{accuracy}%</span>
+            </p>
           )}
         </div>
 
@@ -137,8 +141,8 @@ const SpecimenCard = forwardRef<HTMLDivElement, SpecimenCardProps>(
         <div className="mt-auto text-center pt-4 border-t border-line/20">
           <p className="catalog-tag text-[9px] text-paper/50 mb-1">FaceLab</p>
           {rarityText && <p className="text-[11px] text-paper/80 font-medium">{rarityText}</p>}
-          {/* 한 줄을 단일 폰트로 유지: 폰트가 섞이면 html2canvas 캡처에서 baseline이 어긋남 */}
-          <p className="mt-2.5 text-[11px] font-semibold tracking-wide" style={{ color: accentVar }}>
+          {/* 한 줄을 단일 폰트로 유지 + 자간 없음(위 주석 참고) */}
+          <p className="mt-2.5 text-[11px] font-semibold" style={{ color: accentVar }}>
             나도 해보기 → {SITE_HOST}
           </p>
         </div>
