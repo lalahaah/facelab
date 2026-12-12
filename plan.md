@@ -185,7 +185,12 @@ facelab/
     제목 `<결과> — FaceLab <퀴즈> 결과` + OG 이미지 `/api/og?quiz=&result=` 적용. canonical은 항상 기본 퀴즈 주소
   - `/quiz/[slug]`는 searchParams 사용으로 정적(SSG) → 동적(ƒ) 렌더로 전환
   - 후속 후보: 카카오톡 공유(카카오 개발자 앱 JS 키 필요), 밴드/라인 추가
-- [ ] **TASK-014** 결과 화면 "다른 스캔도 해보기" 크로스 링크
+- [x] **TASK-014** 결과 화면 "다른 스캔도 해보기" 크로스 링크 — 검증 완료 (2026-12-12)
+      (`components/OtherScans.tsx` 신규, `components/QuizRunner.tsx`, `lib/analytics.ts`)
+  - 결과 화면 공유/저장 버튼 아래에 `config/quizzes` 목록에서 현재 퀴즈를 뺀 나머지를 카드로 표시(퀴즈 추가 시 수정 불필요).
+    카드 = 퀴즈 번호 + 제목 + 설명 첫 문장 + `스캔 시작 →`, 액센트 색은 퀴즈별. 공유 이미지(`cardRef`)에는 포함되지 않음
+  - 이벤트 `cross_link_click{quiz_slug: 출발 퀴즈, target_slug: 이동 대상}`. **내부 링크에는 UTM을 붙이지 않는다**(GA4 세션 유입 출처가 덮어써짐)
+  - GA4 맞춤 측정기준 `target_slug`(범위=이벤트) 등록 필요 (완료 여부는 사용자 확인)
 - [ ] **TASK-015** SEO 콘텐츠 (퀴즈별 설명/FAQ/JSON-LD + 결과 유형별 정적 페이지) — AdSense 승인 요건 겸용
 - [ ] 코드 밖: 릴스/틱톡 데모, 커뮤니티 결과 인증 시딩, 네이버 블로그 키워드 (011~013 이후)
 

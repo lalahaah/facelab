@@ -84,6 +84,7 @@ google-services.json
 | 2026-12-12 | TASK-013 | GA4 이벤트 추적(scan_start/scan_error/result_view/share_click/share_complete/save_click) |
 | 2026-12-12 | TASK-016-A | 크롬 계열 공유 이미지 한글 baseline 깨짐 수정(카드 한글 요소 letter-spacing 제거) |
 | 2026-12-12 | TASK-016-B | PC SNS 공유 메뉴(X/페이스북/스레드/링크 복사) + 공유 링크 미리보기에 결과 이름 반영 |
+| 2026-12-12 | TASK-014 | 결과 화면 "다른 스캔도 해보기" 크로스 링크 + cross_link_click 이벤트 |
 
 <!-- BEGIN:nextjs-agent-rules -->
 
