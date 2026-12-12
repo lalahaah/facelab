@@ -39,6 +39,28 @@ function rgba(hex: string, alpha: number): string {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
+// 로고 마크 (링 + 스캔 포인트). app/icon.svg 와 같은 비율 — 링 굵기 14%, 점 36% (큰 사이즈는 링을 얇게 보정)
+// 점은 퀴즈 액센트와 무관하게 항상 브랜드 scan 블루로 고정
+function Mark({ size }: { size: number }) {
+  const ring = size >= 80 ? Math.round(size * 0.09) : Math.max(3, Math.round(size * 0.14));
+  const dot = Math.round(size * 0.36);
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: size,
+        height: size,
+        borderRadius: 999,
+        border: `${ring}px solid ${PAPER}`,
+      }}
+    >
+      <div style={{ display: 'flex', width: dot, height: dot, borderRadius: 999, backgroundColor: COLORS.scan }} />
+    </div>
+  );
+}
+
 // 뷰파인더 브라켓 + 스캔라인 (사이트 시그니처를 이미지 규격에 맞춰 인라인 스타일로 표현)
 function Frame({ accent, children }: { accent: string; children: ReactNode }) {
   const bracket = (pos: CSSProperties, borders: CSSProperties) => (
@@ -79,11 +101,14 @@ function Frame({ accent, children }: { accent: string; children: ReactNode }) {
   );
 }
 
-function Header({ left, right, accent }: { left: string; right?: string; accent: string }) {
+function Header({ left, right, accent, showMark = true }: { left: string; right?: string; accent: string; showMark?: boolean }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-      <div style={{ display: 'flex', fontFamily: 'Sora', fontWeight: 800, fontSize: 28, letterSpacing: '0.18em', color: accent }}>
-        {left}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        {showMark && <Mark size={40} />}
+        <div style={{ display: 'flex', fontFamily: 'Sora', fontWeight: 800, fontSize: 28, letterSpacing: '0.18em', color: accent }}>
+          {left}
+        </div>
       </div>
       {right && (
         <div style={{ display: 'flex', fontFamily: 'Sora', fontWeight: 800, fontSize: 20, letterSpacing: '0.18em', color: rgba(PAPER, 0.4) }}>
@@ -126,9 +151,10 @@ function CtaPill({ accent, label }: { accent: string; label: string }) {
 function BrandCard() {
   return (
     <Frame accent={COLORS.scan}>
-      <Header left="FACELAB" right="FACE ANALYSIS LAB" accent={COLORS.scan} />
-      <div style={{ display: 'flex', fontFamily: 'Sora', fontWeight: 800, fontSize: 132, lineHeight: 1, marginTop: 30 }}>
-        FaceLab
+      <Header left="FACE ANALYSIS LAB" accent={COLORS.scan} showMark={false} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 30, marginTop: 30 }}>
+        <Mark size={112} />
+        <div style={{ display: 'flex', fontFamily: 'Sora', fontWeight: 800, fontSize: 132, lineHeight: 1 }}>FaceLab</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', fontWeight: 700, fontSize: 46, lineHeight: 1.3, marginTop: 22 }}>
         <div style={{ display: 'flex' }}>사진 한 장으로 알아보는</div>
