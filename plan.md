@@ -225,6 +225,15 @@ facelab/
   - 이미지: 카카오 피드는 가로형(1200x630) 이미지를 정사각형으로 중앙 크롭하고 `imageWidth/Height`로도 못 막음 → 카카오 공유는 `/api/og?...&shape=square`(800x800, 결과 카드 전용)를 사용.
     카카오 콘솔은 JS SDK 도메인 외에 **앱 > 제품 링크 관리 > 웹 도메인**에도 `https://thefacelab.app` 등록 필요(미등록 시 버튼/링크 동작 안 함)
   - 부수 수정: `ShareButtons.tsx`의 기존 lint 에러(`catch (err: any)`) 제거. 저장소 전체 lint에는 다른 파일의 기존 에러가 남아 있음(별도 정리 후보)
+- [x] **TASK-020** 모바일 웹 개선 (2026-12-19 완료) — 네이티브 앱 대신 모바일 웹 강화(앱은 AdSense 사용 불가·공유 링크 바이럴 단절·SEO 자산 미활용으로 보류)
+  - 인앱 브라우저 카메라 폴백: `QuizRunner.tsx`에서 카카오톡/인스타/페이스북/라인/네이버/다음 인앱 UA 또는 `getUserMedia` 미지원 시
+    "카메라로 촬영"이 기기 기본 카메라 앱(`<input type="file" accept="image/*" capture="user">`)을 바로 연다. 그 외 환경은 기존 실시간 카메라(`CameraCapture`) 유지
+  - `CameraCapture.tsx`: 실시간 카메라 실패 화면에 "기본 카메라 앱으로 촬영하기" 폴백 버튼 추가(`onNativeCamera` prop, 선택 사항)
+  - PWA: `app/manifest.ts`(standalone, paper 배경/테마) + `public/icons/`(192, 512, maskable 512 — `app/icon.svg`에서 생성). `layout.tsx`에 `viewport.themeColor`(#F5F6F2)
+  - 검증: tsc/`pnpm build` 통과, Playwright 에뮬레이션(일반 UA 폴백, 카카오톡 UA 직행, manifest/아이콘 200). **실기기(iOS 카카오톡/인스타 인앱, Android Chrome 홈 화면 추가)는 사용자 확인 필요**
+  - 한계/후속: ① 인앱 판별은 UA 휴리스틱(놓치면 오류 화면 폴백이 받음) ② 앱 내 설치 유도 배너 없음(브라우저 메뉴 "홈 화면에 추가"에 의존)
+    ③ 인앱 브라우저 "외부 브라우저로 열기" 안내 ④ GA4 `scan_start` source에 `camera_native` 구분 추가(경로별 사용률 측정)
+    ⑤ 앱 재검토 조건: 재방문율 확인 + 푸시를 쓸 기능(히스토리/일일 콘텐츠) 생김 + 월 방문자 규모 확대
 - [ ] 코드 밖: 릴스/틱톡 데모, 커뮤니티 결과 인증 시딩, 네이버 블로그 키워드 (011~013 이후)
 
 ## 8. 사전 커밋 체크 (매 태스크 공통)

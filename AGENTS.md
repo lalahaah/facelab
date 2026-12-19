@@ -89,6 +89,7 @@ google-services.json
 | 2026-12-12 | TASK-015 | 퀴즈별 SEO 본문/FAQ/JSON-LD + 결과 타입 정적 페이지 16개(`/quiz/[slug]/[result]`) + sitemap 반영. 본문은 `config/quiz-content/`(서버 전용)에 분리 |
 | 2026-12-12 | TASK-017 | 혈액형 퀴즈 소개 문구를 재미용 표기로 정정(홈 카드 + config) |
 | 2026-12-12 | TASK-018 | 카카오톡 공유(Kakao JS SDK feed 메시지, `lib/kakao.ts`) + ShareButtons lint 에러(any) 정리 |
+| 2026-12-19 | TASK-020 | 모바일 웹 개선(인앱 브라우저 카메라 폴백 `capture="user"` + PWA 매니페스트/아이콘 + themeColor) |
 
 <!-- BEGIN:nextjs-agent-rules -->
 
