@@ -21,6 +21,17 @@ const ACCENT_COLOR_MAP: Record<AccentColor, string> = {
   scan: '#2D5BFF',
 };
 
+// 카카오톡/인스타/페이스북/라인/네이버/다음 등 인앱 브라우저는 getUserMedia(실시간 카메라)가
+// 막히거나 불안정한 경우가 많다 → 이런 환경에서는 기기 기본 카메라 앱(capture 입력)으로 바로 연결한다.
+// UA 기반 휴리스틱이므로 놓치는 경우는 CameraCapture 오류 화면의 "기본 카메라 앱으로 촬영하기"가 받아 준다.
+const IN_APP_BROWSER_RE = /KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER\(inapp|DaumApps|Snapchat|; wv\)/i;
+
+function shouldUseNativeCamera(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return true;
+  return IN_APP_BROWSER_RE.test(navigator.userAgent);
+}
+
 interface QuizRunnerProps {
   quiz: QuizConfig;
 }
@@ -36,6 +47,7 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const nativeCameraInputRef = useRef<HTMLInputElement>(null);
 
   const accentColorHex = ACCENT_COLOR_MAP[quiz.accentColor] || '#2D5BFF';
 
@@ -106,6 +118,34 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
     if (!file) return;
     handleImageSelected(file, 'upload');
   };
+
+  // 기기 기본 카메라 앱으로 촬영한 사진 (input capture="user")
+  const handleNativeCameraSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // 같은 사진을 다시 고르거나 촬영해도 change가 발생하도록
+    if (!file) return;
+    setIsCameraOpen(false);
+    handleImageSelected(file, 'camera');
+  };
+
+  const handleCameraButton = () => {
+    if (shouldUseNativeCamera()) {
+      nativeCameraInputRef.current?.click();
+    } else {
+      setIsCameraOpen(true);
+    }
+  };
+
+  const nativeCameraInput = (
+    <input
+      ref={nativeCameraInputRef}
+      type="file"
+      accept="image/*"
+      capture="user"
+      className="hidden"
+      onChange={handleNativeCameraSelected}
+    />
+  );
 
   const handleReset = () => {
     setResult(null);
@@ -338,7 +378,9 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
           onCancel={() => {
             setIsCameraOpen(false);
           }}
+          onNativeCamera={() => nativeCameraInputRef.current?.click()}
         />
+        {nativeCameraInput}
       </div>
     );
   }
@@ -382,13 +424,14 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
         </button>
         <button
           type="button"
-          onClick={() => setIsCameraOpen(true)}
+          onClick={handleCameraButton}
           className="flex-1 py-3 px-4 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-md transition-transform active:scale-95 cursor-pointer"
           style={{ backgroundColor: accentColorHex }}
         >
           <span>📷</span>
           <span>카메라로 촬영</span>
         </button>
+        {nativeCameraInput}
       </div>
       
       <p className="mt-8 text-sm text-inkfade max-w-sm text-center leading-relaxed">

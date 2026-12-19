@@ -14,10 +14,12 @@ const ACCENT_COLOR_MAP: Record<AccentColor, string> = {
 interface CameraCaptureProps {
   onCapture: (file: File) => void;
   onCancel: () => void;
+  /** 실시간 카메라를 못 쓸 때(인앱 브라우저 등) 기기 기본 카메라 앱으로 촬영하는 대체 경로 */
+  onNativeCamera?: () => void;
   accentColor: AccentColor;
 }
 
-export default function CameraCapture({ onCapture, onCancel, accentColor }: CameraCaptureProps) {
+export default function CameraCapture({ onCapture, onCancel, onNativeCamera, accentColor }: CameraCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -138,11 +140,25 @@ export default function CameraCapture({ onCapture, onCancel, accentColor }: Came
         <p className="text-sm text-inkfade mb-8 leading-relaxed">
           {error}
         </p>
+        {onNativeCamera && (
+          <button
+            type="button"
+            onClick={onNativeCamera}
+            className="mb-3 px-6 py-3 rounded-full text-sm font-semibold text-white shadow-lg transition-transform active:scale-95 cursor-pointer"
+            style={{ backgroundColor: accentColorHex }}
+          >
+            기본 카메라 앱으로 촬영하기
+          </button>
+        )}
         <button
           type="button"
           onClick={handleCancel}
-          className="px-6 py-3 rounded-full text-sm font-semibold text-white shadow-lg transition-transform active:scale-95 cursor-pointer"
-          style={{ backgroundColor: accentColorHex }}
+          className={
+            onNativeCamera
+              ? 'px-6 py-3 rounded-full text-sm font-semibold text-ink border border-line bg-white transition-transform active:scale-95 cursor-pointer'
+              : 'px-6 py-3 rounded-full text-sm font-semibold text-white shadow-lg transition-transform active:scale-95 cursor-pointer'
+          }
+          style={onNativeCamera ? undefined : { backgroundColor: accentColorHex }}
         >
           사진 업로드로 진행하기
         </button>

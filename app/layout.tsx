@@ -1,8 +1,13 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app';
+
+// 모바일 브라우저 주소창/상태바 색 (paper). 홈 화면 추가 시에도 동일.
+export const viewport: Viewport = {
+  themeColor: '#F5F6F2',
+};
 
 export const metadata: Metadata = {
   title: 'FaceLab — 사진 한 장으로 알아보는 혈액형·나이·관상',
