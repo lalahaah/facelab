@@ -13,11 +13,10 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return {
-      beforeFiles: [],
-      afterFiles: [
-        { source: '/', destination: '/ko' },
-        ...KO_PATHS.map((source) => ({ source, destination: `/ko${source}` })),
-      ],
+      // '/'는 동적 경로보다 먼저 연결해야 한다. Vercel은 화면 이동 때의 '/' 데이터 요청을 /index.rsc로 바꾸는데,
+      // afterFiles에 두면 app/[lang]이 이를 언어 코드로 받아 404가 난다 (로컬 next start에서는 재현되지 않음)
+      beforeFiles: [{ source: '/', destination: '/ko' }],
+      afterFiles: KO_PATHS.map((source) => ({ source, destination: `/ko${source}` })),
       fallback: [],
     };
   },
