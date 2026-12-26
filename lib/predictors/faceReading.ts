@@ -22,6 +22,9 @@ function getFaceDetector(): Promise<faceDetection.FaceDetector> {
     const detectorModel = faceDetection.SupportedModels.MediaPipeFaceDetector;
     faceDetectorPromise = faceDetection.createDetector(detectorModel, {
       runtime: 'tfjs',
+    }).catch((error) => {
+      faceDetectorPromise = null; // 다음 시도에서 다시 받는다
+      throw error;
     });
   }
   return faceDetectorPromise;
@@ -33,6 +36,9 @@ function getLandmarksDetector(): Promise<faceLandmarksDetection.FaceLandmarksDet
     landmarksDetectorPromise = faceLandmarksDetection.createDetector(model, {
       runtime: 'tfjs',
       refineLandmarks: false,
+    }).catch((error) => {
+      landmarksDetectorPromise = null; // 다음 시도에서 다시 받는다
+      throw error;
     });
   }
   return landmarksDetectorPromise;

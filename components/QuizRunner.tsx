@@ -7,6 +7,7 @@ import ViewfinderFrame from './ViewfinderFrame';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { inBackground } from '@/lib/background';
+import { withTimeout } from '@/lib/timeout';
 import { KO_LABELS } from '@/lib/results/keys';
 import { presentResult, type Prediction } from '@/lib/results/present';
 import { trackEvent } from '@/lib/analytics';
@@ -34,11 +35,15 @@ interface QuizRunnerProps {
 
 type QuizStep = 'upload' | 'scanning' | 'result' | 'error';
 
+// 모델 파일을 받는 시간을 포함한 분석 제한 시간. 느린 회선을 감안해 넉넉히 둔다
+const ANALYSIS_TIMEOUT_MS = 45_000;
+
 export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
   const text = m.quizzes[quiz.slug];
   const [step, setStep] = useState<QuizStep>('upload');
   const [result, setResult] = useState<Prediction | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorTitle, setErrorTitle] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -88,6 +93,17 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
       addDoc(collection(db, 'quiz_results'), { quizSlug: quiz.slug, resultLabel, createdAt: serverTimestamp() }),
     );
 
+  // 분석 실패 → 안내 화면. 얼굴 미검출과 그 밖의 실패(모델 로드 실패·응답 없음)를 구분한다
+  const showScanError = (error: unknown, faceNotFoundMessage: string) => {
+    console.error('Failed to analyze photo', error);
+    trackEvent('scan_error', { quiz_slug: quiz.slug });
+    setIsScanning(false);
+    const faceNotFound = (error as { name?: string } | null)?.name === 'FaceNotFoundError';
+    setErrorTitle(faceNotFound ? m.runner.errorTitle : m.runner.analysisFailedTitle);
+    setErrorMessage(faceNotFound ? faceNotFoundMessage : m.runner.analysisFailed);
+    setStep('error');
+  };
+
   const handleImageSelected = async (file: File, source: 'upload' | 'camera') => {
     if (quiz.slug === 'blood-type' || quiz.slug === 'age-estimate' || quiz.slug === 'face-reading') {
       trackEvent('scan_start', { quiz_slug: quiz.slug, source });
@@ -118,6 +134,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
     setResult(null);
     setIsScanning(false);
     setErrorMessage(null);
+    setErrorTitle(null);
     setIsCameraOpen(false);
     setStep('upload');
     if (previewUrl) {
@@ -172,8 +189,10 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
           const img = new Image();
           img.onload = async () => {
             try {
-              const { predictAge } = await import('@/lib/predictors/ageEstimate');
-              const prediction = await predictAge(img);
+              const prediction = await withTimeout(
+                import('@/lib/predictors/ageEstimate').then((p) => p.predictAge(img)),
+                ANALYSIS_TIMEOUT_MS,
+              );
               
               logResult(KO_LABELS[quiz.slug][prediction.key]);
               
@@ -181,14 +200,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
               setIsScanning(false);
               setStep('result');
             } catch (error) {
-              console.error('Failed to predict age', error);
-              trackEvent('scan_error', { quiz_slug: quiz.slug });
-              setIsScanning(false);
-              // 얼굴 미검출은 안내 화면으로 (그 외 오류는 기존 동작 유지)
-              if ((error as { name?: string } | null)?.name === 'FaceNotFoundError') {
-                setErrorMessage(m.runner.ageFaceNotFound);
-                setStep('error');
-              }
+              showScanError(error, m.runner.ageFaceNotFound);
             }
           };
           img.src = previewUrl;
@@ -211,8 +223,10 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
           const img = new Image();
           img.onload = async () => {
             try {
-              const { predictFaceReading } = await import('@/lib/predictors/faceReading');
-              const prediction = await predictFaceReading(img);
+              const prediction = await withTimeout(
+                import('@/lib/predictors/faceReading').then((p) => p.predictFaceReading(img)),
+                ANALYSIS_TIMEOUT_MS,
+              );
               
               logResult(KO_LABELS[quiz.slug][prediction.key]);
               
@@ -220,11 +234,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
               setIsScanning(false);
               setStep('result');
             } catch (error) {
-              console.error('Failed to predict face reading', error);
-              trackEvent('scan_error', { quiz_slug: quiz.slug });
-              setIsScanning(false);
-              setErrorMessage(m.runner.faceReadingErrorFallback);
-              setStep('error');
+              showScanError(error, m.runner.faceReadingErrorFallback);
             }
           };
           img.src = previewUrl;
@@ -244,7 +254,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
           <span className="text-2xl">⚠️</span>
         </div>
         <h2 className="font-display font-bold text-xl mb-3 text-ink">
-          {m.runner.errorTitle}
+          {errorTitle || m.runner.errorTitle}
         </h2>
         <p className="text-sm text-inkfade mb-8 leading-relaxed">
           {errorMessage || m.runner.errorFallback}

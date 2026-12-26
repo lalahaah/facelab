@@ -4,6 +4,7 @@ import { AccentColor } from '@/types/quiz';
 import { fmt, localePath, SHARE_CHANNEL_IDS, type Locale } from '@/lib/i18n';
 import type { Messages } from '@/messages';
 import { trackEvent } from '@/lib/analytics';
+import { withTimeout } from '@/lib/timeout';
 import { isKakaoEnabled, loadKakao, sendKakaoFeed } from '@/lib/kakao';
 
 // 반드시 process.env.NEXT_PUBLIC_SITE_URL 직접 참조여야 빌드 시 인라인됨 (동적 접근 금지)
@@ -48,6 +49,17 @@ const SHARE_CHANNELS: { id: ShareChannelId; buildUrl: (text: string, url: string
     buildUrl: (text, url) => `https://www.threads.com/intent/post?text=${encodeURIComponent(`${text}\n${url}`)}`,
   },
 ];
+
+// html2canvas-pro는 웹폰트를 시간 제한 없이 기다려서, 폰트 서버가 멈추면 버튼이 영영 잠긴다
+const CAPTURE_TIMEOUT_MS = 20_000;
+
+async function captureCard(card: HTMLElement): Promise<HTMLCanvasElement> {
+  const capture = async () => {
+    await document.fonts.ready;
+    return html2canvas(card, { backgroundColor: null, scale: 2 });
+  };
+  return withTimeout(capture(), CAPTURE_TIMEOUT_MS);
+}
 
 interface ShareButtonsProps {
   cardRef: React.RefObject<HTMLElement | null>;
@@ -184,12 +196,7 @@ export default function ShareButtons({ cardRef, quizSlug, quizTitle, locale, m, 
     trackEvent('save_click', { quiz_slug: quizSlug });
     try {
       setIsExporting(true);
-      // 웹폰트(특히 일본어)가 늦게 로드돼도 대체 글꼴로 찍히지 않게 기다린다
-      await document.fonts.ready;
-      const canvas = await html2canvas(cardRef.current, {
-        backgroundColor: null,
-        scale: 2,
-      });
+      const canvas = await captureCard(cardRef.current);
       const dataUrl = canvas.toDataURL('image/png');
       const link = document.createElement('a');
       link.download = `facelab-${quizSlug}-${cardNumber}.png`;
@@ -197,6 +204,7 @@ export default function ShareButtons({ cardRef, quizSlug, quizTitle, locale, m, 
       link.click();
     } catch (err) {
       console.error('Failed to generate image', err);
+      showNotice(m.share.imageFailed);
     } finally {
       setIsExporting(false);
     }
@@ -207,11 +215,7 @@ export default function ShareButtons({ cardRef, quizSlug, quizTitle, locale, m, 
 
     try {
       setIsExporting(true);
-      await document.fonts.ready;
-      const canvas = await html2canvas(cardRef.current, {
-        backgroundColor: null,
-        scale: 2,
-      });
+      const canvas = await captureCard(cardRef.current);
 
       const fileName = `facelab-${quizSlug}-${cardNumber}.png`;
 
@@ -247,15 +251,17 @@ export default function ShareButtons({ cardRef, quizSlug, quizTitle, locale, m, 
       trackEvent('share_complete', { quiz_slug: quizSlug, method: 'download' });
     } catch (err: unknown) {
       // 공유 시트 취소는 DOMException(AbortError) — instanceof 대신 name만 확인해 기존 동작 유지
-      if ((err as { name?: string } | null)?.name !== 'AbortError') {
+      const errorName = (err as { name?: string } | null)?.name;
+      if (errorName === 'TimeoutError') {
+        // 캡처가 멈춘 상태라 다시 캡처해도 같다 — 바로 알린다
+        console.error('Failed to share image', err);
+        showNotice(m.share.imageFailed);
+      } else if (errorName !== 'AbortError') {
         console.error('Failed to share image', err);
         // 공유 실패 시 다운로드로 폴백
         try {
           if (cardRef.current) {
-            const canvas = await html2canvas(cardRef.current, {
-              backgroundColor: null,
-              scale: 2,
-            });
+            const canvas = await captureCard(cardRef.current);
             const dataUrl = canvas.toDataURL('image/png');
             const link = document.createElement('a');
             link.download = `facelab-${quizSlug}-${cardNumber}.png`;
@@ -265,6 +271,7 @@ export default function ShareButtons({ cardRef, quizSlug, quizTitle, locale, m, 
           }
         } catch (downloadErr) {
           console.error('Failed fallback download after share error', downloadErr);
+          showNotice(m.share.imageFailed);
         }
       }
     } finally {

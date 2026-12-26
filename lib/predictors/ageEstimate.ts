@@ -51,7 +51,10 @@ function getModel(): Promise<CustomMobileNet> {
   if (!modelPromise) {
     const modelURL = '/models/age-estimate/model.json';
     const metadataURL = '/models/age-estimate/metadata.json';
-    modelPromise = load(modelURL, metadataURL);
+    modelPromise = load(modelURL, metadataURL).catch((error) => {
+      modelPromise = null; // 다음 시도에서 다시 받는다
+      throw error;
+    });
   }
   return modelPromise;
 }
