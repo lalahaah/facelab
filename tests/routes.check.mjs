@@ -29,6 +29,12 @@ for (const [from, to] of [['/ko', '/'], ['/ko/about', '/about'], ['/ko/quiz/bloo
   }
 }
 
+// 결과 이미지: 새 키, 예전 한국어 링크, 모르는 값 모두 이미지가 나와야 한다
+for (const result of ['ab', 'AB형', '아무말', 'teens']) {
+  const res = await get(`/api/og?quiz=blood-type&result=${encodeURIComponent(result)}`);
+  if (res.status !== 200 || res.headers.get('content-type') !== 'image/png') failures.push(`og ${result}: ${res.status}`);
+}
+
 const html = await (await get('/quiz/blood-type')).text();
 if (!html.includes('<html lang="ko"')) failures.push('/quiz/blood-type: <html lang="ko"> 없음');
 // 도메인은 빌드 환경의 NEXT_PUBLIC_SITE_URL을 따르므로 경로만 확인한다

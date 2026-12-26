@@ -1,19 +1,14 @@
 import { load, CustomMobileNet } from '@teachablemachine/image';
 import { generateCardNumber } from './hash';
 import { detectLargestFace, getFaceDetector } from './faceDetector';
+import { FaceNotFoundError } from './errors';
+import { ageKeyFromClass, type AgeKey, type Tier } from '@/lib/results/keys';
 
 // 모델은 UTKFace처럼 얼굴이 프레임을 꽉 채운 사진으로 학습됐다. 일반 사진을 통째로 넣으면
 // 정확도가 크게 떨어지고(특히 20대가 거의 안 나옴) 얼굴 검출 → 학습 프레임으로 크롭 후 입력하면 회복된다.
 // 크롭 한 변 = 검출 박스 폭 × CROP_SCALE. 값은 UTKFace 정렬 크롭 이미지에서 (이미지 폭 / 검출 박스 폭) 중앙값(≈0.99)으로 보정.
 const CROP_SCALE = 0.99;
 const MODEL_INPUT_SIZE = 224;
-
-export class FaceNotFoundError extends Error {
-  constructor() {
-    super('얼굴을 찾지 못했어요, 얼굴이 정면으로 잘 나온 사진으로 다시 시도해주세요');
-    this.name = 'FaceNotFoundError';
-  }
-}
 
 /** 검출된 얼굴을 중심으로 정사각형 크롭 (사진 밖으로 나가는 부분은 중립 회색으로 채움) */
 function cropToFace(image: HTMLImageElement, box: { xMin: number; yMin: number; width: number; height: number }): HTMLCanvasElement {
@@ -43,12 +38,11 @@ function cropToFace(image: HTMLImageElement, box: { xMin: number; yMin: number; 
 }
 
 export interface AgePrediction {
-  label: string;
+  key: AgeKey;
   accuracy: number;
   cardNumber: string;
-  stats: { label: string; value: number }[];
-  rarityTier: 'common' | 'uncommon' | 'rare';
-  rarityText: string;
+  stats: { key: AgeKey; value: number }[];
+  rarityTier: Tier;
 }
 
 let modelPromise: Promise<CustomMobileNet> | null = null;
@@ -86,33 +80,23 @@ export async function predictAge(imageElement: HTMLImageElement): Promise<AgePre
   // 확률 내림차순 정렬
   const sorted = [...predictions].sort((a, b) => b.probability - a.probability);
 
-  const top = sorted[0];
-  const label = top ? top.className : '알 수 없음';
-  const accuracy = top ? Math.round(top.probability * 100) : 0;
+  // 모델 클래스 이름이 바뀌면 여기서 바로 드러난다
+  const stats = sorted.map((p) => {
+    const key = ageKeyFromClass(p.className);
+    if (!key) throw new Error(`Unknown age class: ${p.className}`);
+    return { key, value: Math.round(p.probability * 100) };
+  });
 
-  const stats = sorted.map((p) => ({
-    label: p.className,
-    value: Math.round(p.probability * 100),
-  }));
-
+  const { key, value: accuracy } = stats[0];
   const cardNumber = generateCardNumber(imageElement);
 
-  let rarityTier: 'common' | 'uncommon' | 'rare' = 'common';
+  // accuracy는 모델이 출력한 확률일 뿐 실제 적중률이 아니다(평균 확신도 약 92% vs 실측 정확도 약 68%) — 화면에는 '확신도'로 표기
+  let rarityTier: Tier = 'common';
   if (accuracy >= 80) {
     rarityTier = 'rare';
   } else if (accuracy >= 55) {
     rarityTier = 'uncommon';
   }
 
-  // 모델이 출력한 확률일 뿐 실제 적중률이 아니다(평균 확신도 약 92% vs 실측 정확도 약 68%) — '신뢰도' 대신 '확신도'로 표기
-  const rarityText = `AI 확신도 ${accuracy}%`;
-
-  return {
-    label,
-    accuracy,
-    cardNumber,
-    stats,
-    rarityTier,
-    rarityText,
-  };
+  return { key, accuracy, cardNumber, stats, rarityTier };
 }

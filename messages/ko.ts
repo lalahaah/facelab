@@ -1,6 +1,15 @@
 // 한국어 사전 — 다른 언어 사전의 기준. 값은 문자열·배열·객체만 쓴다(서버 → 클라이언트 전달).
 // 치환 자리는 {name}, lib/i18n.ts의 fmt()로 채운다.
 
+import { closingLinePool, eyePhrases, faceShapePhrases, mouthPhrases, nosePhrases, type PhraseEntry } from '../config/face-reading-phrases.ts';
+import { KO_LABELS } from '../lib/results/keys.ts';
+
+const sentences = (bank: Record<'low' | 'mid' | 'high', PhraseEntry>) => ({
+  low: bank.low.sentence,
+  mid: bank.mid.sentence,
+  high: bank.high.sentence,
+});
+
 export interface QuizText {
   title: string;
   description: string;
@@ -79,11 +88,30 @@ export const ko = {
     previewResult: 'B형',
     previewMatch: '일치율 87%',
   },
+  results: {
+    labels: KO_LABELS,
+    blood: {
+      a: { rarity: '전체의 34%, 가장 균형 잡힌 표준형', stats: ['꼼꼼함', '책임감', '신중함'] },
+      o: { rarity: '전체의 27%, 리더십 강한 타입으로 꼽혀요', stats: ['리더십', '사교성', '추진력'] },
+      b: { rarity: '전체의 29%, 개성 강한 타입으로 알려져 있어요', stats: ['자유로움', '열정', '창의력'] },
+      ab: { rarity: '전체의 10%만 가진 희귀한 타입', stats: ['직관력', '다재다능', '독창성'] },
+    },
+    ageRarity: 'AI 확신도 {n}%',
+    // 관상 문장은 SEO 해설과 함께 쓰는 문구뱅크에서 가져온다
+    face: {
+      eye: sentences(eyePhrases),
+      nose: sentences(nosePhrases),
+      mouth: sentences(mouthPhrases),
+      shape: sentences(faceShapePhrases),
+      closing: closingLinePool,
+    },
+  },
   runner: {
     bloodStatus: ['얼굴 윤곽 분석 중...', '색상 패턴 대조 중...', '혈액형 패턴 매칭 중...'],
     ageStatus: ['피부 텍스처 분석 중...', '얼굴 윤곽 비교 중...', '연령대 매칭 중...'],
     faceStatus: ['얼굴 랜드마크 추출 중...', '눈코입 비율 분석 중...', '관상 리포트 작성 중...'],
     errorTitle: '얼굴을 찾지 못했어요',
+    ageFaceNotFound: '얼굴을 찾지 못했어요, 얼굴이 정면으로 잘 나온 사진으로 다시 시도해주세요',
     errorFallback: '얼굴이 정면으로 잘 나온 사진으로 다시 시도해주세요.',
     faceReadingErrorFallback: '얼굴을 찾지 못했어요, 다른 사진으로 시도해주세요',
     rescan: '다시 스캔하기',

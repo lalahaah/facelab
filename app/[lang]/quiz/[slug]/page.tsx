@@ -9,6 +9,7 @@ import JsonLd from '@/components/JsonLd';
 import Link from 'next/link';
 import { isLocale, localePath, fmt } from '@/lib/i18n';
 import { getMessages } from '@/messages';
+import { parseResultParam, resultDisplayLabel } from '@/lib/results/keys';
 
 export function generateStaticParams() {
   return quizzes.map((quiz) => ({
@@ -42,10 +43,12 @@ export async function generateMetadata({
 
   const content = lang === 'ko' ? getQuizContent(slug) : undefined;
 
-  // 공유 링크(?result=AB형)로 들어온 경우 링크 미리보기에 결과 이름을 띄운다 (OG 라우트와 같은 14자 제한)
-  const result = typeof rawResult === 'string' ? Array.from(rawResult.trim()).slice(0, 14).join('') : '';
-  const ogImage = result
-    ? `/api/og?quiz=${quiz.slug}&result=${encodeURIComponent(result)}`
+  // 공유 링크(?result=ab, 예전 링크는 ?result=AB형)로 들어오면 미리보기에 결과 이름을 띄운다. 모르는 값은 무시한다
+  const raw = typeof rawResult === 'string' ? rawResult.trim() : '';
+  const resultKey = parseResultParam(quiz.slug, raw);
+  const result = resultDisplayLabel(quiz.slug, raw, m.results.labels);
+  const ogImage = resultKey
+    ? `/api/og?quiz=${quiz.slug}&result=${encodeURIComponent(raw)}`
     : `/api/og?quiz=${quiz.slug}`;
   // 기본 주소는 검색 노출용 제목/설명(콘텐츠 config), 공유 링크(?result=)는 결과 이름 중심 제목
   const pageTitle = result

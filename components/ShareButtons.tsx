@@ -11,15 +11,14 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app').
 
 // 공유 시 함께 나가는 링크 — 해당 퀴즈 페이지로 바로 랜딩 + 유입 출처 추적용 UTM
 // result는 링크 미리보기(OG 이미지/제목)에 결과 이름을 띄우기 위한 값 (사진 등 개인정보는 담지 않음)
-function buildShareUrl(quizSlug: string, resultLabel?: string): string {
+function buildShareUrl(quizSlug: string, resultKey?: string): string {
   const params = new URLSearchParams({
     utm_source: 'share',
     utm_medium: 'card',
     utm_campaign: 'result_share',
     utm_content: quizSlug,
   });
-  const result = resultLabel ? Array.from(resultLabel.trim()).slice(0, 14).join('') : '';
-  if (result) params.set('result', result);
+  if (resultKey) params.set('result', resultKey);
   return `${SITE_URL}/quiz/${quizSlug}?${params.toString()}`;
 }
 
@@ -50,6 +49,7 @@ interface ShareButtonsProps {
   quizSlug: string;
   quizTitle: string;
   m: Messages;
+  resultKey?: string;
   resultLabel?: string;
   cardNumber: string;
   accentColor: AccentColor;
@@ -63,14 +63,14 @@ const ACCENT_COLOR_MAP: Record<AccentColor, string> = {
   scan: '#2D5BFF',
 };
 
-export default function ShareButtons({ cardRef, quizSlug, quizTitle, m, resultLabel, cardNumber, accentColor, onReset }: ShareButtonsProps) {
+export default function ShareButtons({ cardRef, quizSlug, quizTitle, m, resultKey, resultLabel, cardNumber, accentColor, onReset }: ShareButtonsProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [kakaoReady, setKakaoReady] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const kakaoEnabled = isKakaoEnabled();
-  const shareUrl = buildShareUrl(quizSlug, resultLabel);
+  const shareUrl = buildShareUrl(quizSlug, resultKey);
   const headline = resultLabel
     ? fmt(m.share.headlineWithResult, { quiz: quizTitle, result: resultLabel })
     : fmt(m.share.headline, { quiz: quizTitle });
@@ -124,7 +124,7 @@ export default function ShareButtons({ cardRef, quizSlug, quizTitle, m, resultLa
     try {
       // 카카오 피드는 이미지를 정사각형으로 보여주므로 1:1 전용 이미지(shape=square, 800x800)를 사용
       const imageParams = new URLSearchParams({ quiz: quizSlug, shape: 'square' });
-      if (resultLabel) imageParams.set('result', Array.from(resultLabel.trim()).slice(0, 14).join(''));
+      if (resultKey) imageParams.set('result', resultKey);
       const sent = sendKakaoFeed({
         title: headline,
         description: m.share.kakaoDescription,

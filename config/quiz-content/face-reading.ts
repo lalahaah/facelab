@@ -9,7 +9,7 @@ import {
 } from '@/config/face-reading-phrases';
 
 // 부위별 문장은 문구뱅크(config/face-reading-phrases.ts)를 그대로 가져온다 — 문구뱅크를 고치면 이 설명도 같이 바뀐다.
-// 타이틀 8종의 slug/label 은 문구뱅크의 titlePool 과 같아야 한다. titlePool 을 바꾸면 results 도 같이 고칠 것.
+// 타이틀 8종의 slug/label 은 lib/results/keys.ts 의 KO_LABELS['face-reading'] 과 같아야 한다. 바꾸면 results 도 같이 고칠 것.
 
 const BIN_ORDER: FeatureBin[] = ['low', 'mid', 'high'];
 

@@ -92,18 +92,6 @@ export const faceShapePhrases: Record<FeatureBin, PhraseEntry> = {
   },
 };
 
-// 타이틀 후보 — 특징 조합 해시로 결정론적으로 하나 선택됨
-export const titlePool: string[] = [
-  '지적인 상',
-  '온화한 상',
-  '카리스마 상',
-  '친근한 상',
-  '우아한 상',
-  '쾌활한 상',
-  '신비로운 상',
-  '다정한 상',
-];
-
 // 마무리 멘트 후보 — 해시로 결정론적 선택
 export const closingLinePool: string[] = [
   '오늘 하루도 당신다운 하루 되시길 바랄게요 ☺️',

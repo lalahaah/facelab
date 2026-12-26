@@ -1,23 +1,17 @@
 import '@tensorflow/tfjs';
 import * as faceDetection from '@tensorflow-models/face-detection';
 import * as faceLandmarksDetection from '@tensorflow-models/face-landmarks-detection';
-import {
-  featureThresholds,
-  eyePhrases,
-  nosePhrases,
-  mouthPhrases,
-  faceShapePhrases,
-  titlePool,
-  closingLinePool,
-  FeatureBin,
-} from '@/config/face-reading-phrases';
+import { featureThresholds, type FeatureBin } from '@/config/face-reading-phrases';
+import { faceFromBins, type Bins, type FaceKey, type Tier } from '@/lib/results/keys';
+import { FaceNotFoundError } from './errors';
 import { generateCardNumber } from './hash';
 
 export interface FaceReadingPrediction {
-  title: string;
-  paragraphs: string[];
+  key: FaceKey;
+  bins: Bins;
+  closingIndex: number;
   cardNumber: string;
-  rarityTier: 'common' | 'uncommon' | 'rare';
+  rarityTier: Tier;
 }
 
 let faceDetectorPromise: Promise<faceDetection.FaceDetector> | null = null;
@@ -54,22 +48,13 @@ function getBin(value: number, threshold: { low: number; high: number }): Featur
   return 'mid';
 }
 
-function hashString(str: string): number {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash << 5) - hash + str.charCodeAt(i);
-    hash |= 0;
-  }
-  return Math.abs(hash);
-}
-
 export async function predictFaceReading(imageElement: HTMLImageElement): Promise<FaceReadingPrediction> {
   // 1. 얼굴 위치 탐지 (BlazeFace)
   const faceDetector = await getFaceDetector();
   const faces = await faceDetector.estimateFaces(imageElement);
 
   if (!faces || faces.length === 0) {
-    throw new Error('얼굴을 찾지 못했어요, 다른 사진으로 시도해주세요');
+    throw new FaceNotFoundError();
   }
 
   // 여러 얼굴이 감지되면 바운딩 박스 면적이 가장 큰 것 선택
@@ -111,7 +96,7 @@ export async function predictFaceReading(imageElement: HTMLImageElement): Promis
   canvas.height = canvasH;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    throw new Error('얼굴을 찾지 못했어요, 다른 사진으로 시도해주세요');
+    throw new FaceNotFoundError();
   }
   ctx.drawImage(imageElement, cropX, cropY, cropW, cropH, 0, 0, canvasW, canvasH);
 
@@ -120,7 +105,7 @@ export async function predictFaceReading(imageElement: HTMLImageElement): Promis
   const landmarkFaces = await landmarksDetector.estimateFaces(canvas);
 
   if (!landmarkFaces || landmarkFaces.length === 0) {
-    throw new Error('얼굴을 찾지 못했어요, 다른 사진으로 시도해주세요');
+    throw new FaceNotFoundError();
   }
 
   const keypoints = landmarkFaces[0].keypoints;
@@ -154,34 +139,7 @@ export async function predictFaceReading(imageElement: HTMLImageElement): Promis
   const mouthBin = getBin(mouthWidthRatio, featureThresholds.mouthWidthRatio);
   const faceShapeBin = getBin(faceShapeRatio, featureThresholds.faceShapeRatio);
 
-  const paragraphs = [
-    eyePhrases[eyeBin].sentence,
-    nosePhrases[noseBin].sentence,
-    mouthPhrases[mouthBin].sentence,
-    faceShapePhrases[faceShapeBin].sentence,
-  ];
+  const bins: Bins = { eye: eyeBin, nose: noseBin, mouth: mouthBin, shape: faceShapeBin };
 
-  const binCombination = `${eyeBin}-${noseBin}-${mouthBin}-${faceShapeBin}`;
-  const comboHash = hashString(binCombination);
-
-  const title = titlePool[comboHash % titlePool.length];
-  const closingLine = closingLinePool[(comboHash >> 2) % closingLinePool.length];
-  paragraphs.push(closingLine);
-
-  const cardNumber = generateCardNumber(imageElement);
-
-  const nonMidCount = [eyeBin, noseBin, mouthBin, faceShapeBin].filter((b) => b !== 'mid').length;
-  let rarityTier: 'common' | 'uncommon' | 'rare' = 'common';
-  if (nonMidCount >= 3) {
-    rarityTier = 'rare';
-  } else if (nonMidCount === 2) {
-    rarityTier = 'uncommon';
-  }
-
-  return {
-    title,
-    paragraphs,
-    cardNumber,
-    rarityTier,
-  };
+  return { ...faceFromBins(bins), bins, cardNumber: generateCardNumber(imageElement) };
 }

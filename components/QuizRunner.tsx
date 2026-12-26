@@ -7,6 +7,8 @@ import ViewfinderFrame from './ViewfinderFrame';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { inBackground } from '@/lib/background';
+import { KO_LABELS } from '@/lib/results/keys';
+import { presentResult, type Prediction } from '@/lib/results/present';
 import { trackEvent } from '@/lib/analytics';
 import type { Locale } from '@/lib/i18n';
 import type { Messages } from '@/messages';
@@ -35,7 +37,7 @@ type QuizStep = 'upload' | 'scanning' | 'result' | 'error';
 export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
   const text = m.quizzes[quiz.slug];
   const [step, setStep] = useState<QuizStep>('upload');
-  const [result, setResult] = useState<any | null>(null);
+  const [result, setResult] = useState<Prediction | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -72,9 +74,10 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
   // GA4: 결과 카드가 노출될 때 1회 (혈액형/나이는 label, 관상은 title이 결과 이름)
   useEffect(() => {
     if (step !== 'result' || !result) return;
+    // GA4·DB에는 화면 언어와 상관없이 한국어 이름을 남긴다 (기존 리포트와 연속)
     trackEvent('result_view', {
       quiz_slug: quiz.slug,
-      result_label: result.label ?? result.title,
+      result_label: KO_LABELS[quiz.slug][result.key],
       rarity_tier: result.rarityTier,
     });
   }, [step, result, quiz.slug]);
@@ -143,7 +146,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
             const { predictBloodType } = await import('@/lib/predictors/bloodType');
             const prediction = predictBloodType(img);
             
-            logResult(prediction.label);
+            logResult(KO_LABELS[quiz.slug][prediction.key]);
             
             setResult(prediction);
             setIsScanning(false);
@@ -172,7 +175,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
               const { predictAge } = await import('@/lib/predictors/ageEstimate');
               const prediction = await predictAge(img);
               
-              logResult(prediction.label);
+              logResult(KO_LABELS[quiz.slug][prediction.key]);
               
               setResult(prediction);
               setIsScanning(false);
@@ -183,7 +186,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
               setIsScanning(false);
               // 얼굴 미검출은 안내 화면으로 (그 외 오류는 기존 동작 유지)
               if ((error as { name?: string } | null)?.name === 'FaceNotFoundError') {
-                setErrorMessage((error as Error).message);
+                setErrorMessage(m.runner.ageFaceNotFound);
                 setStep('error');
               }
             }
@@ -211,16 +214,16 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
               const { predictFaceReading } = await import('@/lib/predictors/faceReading');
               const prediction = await predictFaceReading(img);
               
-              logResult(prediction.title);
+              logResult(KO_LABELS[quiz.slug][prediction.key]);
               
               setResult(prediction);
               setIsScanning(false);
               setStep('result');
-            } catch (error: any) {
+            } catch (error) {
               console.error('Failed to predict face reading', error);
               trackEvent('scan_error', { quiz_slug: quiz.slug });
               setIsScanning(false);
-              setErrorMessage(error?.message || m.runner.faceReadingErrorFallback);
+              setErrorMessage(m.runner.faceReadingErrorFallback);
               setStep('error');
             }
           };
@@ -260,6 +263,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
   // 3. Result Step (결과 화면에서는 업로드 input이 전혀 렌더링되지 않음)
   if (step === 'result' && result) {
     if (quiz.slug === 'blood-type' || quiz.slug === 'age-estimate' || quiz.slug === 'face-reading') {
+      const view = presentResult(m, quiz.slug, result);
       return (
         <div className="flex flex-col items-center justify-center py-16 px-6 w-full">
           <SpecimenCard
@@ -267,13 +271,8 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
             imageUrl={previewUrl || undefined}
             quiz={quiz}
             m={m}
-            label={result.label}
-            title={result.title}
-            accuracy={result.accuracy}
-            rarityText={result.rarityText}
+            {...view}
             cardNumber={result.cardNumber}
-            stats={result.stats}
-            paragraphs={result.paragraphs}
             rarityTier={result.rarityTier}
           />
           {text.disclaimer && (
@@ -286,7 +285,8 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
             quizSlug={quiz.slug}
             quizTitle={text.title}
             m={m}
-            resultLabel={result.label ?? result.title}
+            resultKey={result.key}
+            resultLabel={view.label ?? view.title}
             cardNumber={result.cardNumber}
             accentColor={quiz.accentColor}
             onReset={handleReset}
@@ -296,17 +296,18 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
       );
     }
 
+    const view = presentResult(m, quiz.slug, result);
     return (
       <ResultReveal
         m={m}
         accentColor={quiz.accentColor}
         labNumber={quiz.labNumber}
-        label={result.label}
-        accuracy={result.accuracy}
-        rarityText={result.rarityText}
+        label={view.label ?? view.title ?? ''}
+        accuracy={view.accuracy ?? 0}
+        rarityText={view.rarityText}
         imageUrl={previewUrl || undefined}
         onReset={handleReset}
-        shareUrl={`/api/og?quiz=${quiz.slug}&result=${result.label}&accuracy=${result.accuracy}`}
+        shareUrl={`/api/og?quiz=${quiz.slug}&result=${result.key}`}
       />
     );
   }

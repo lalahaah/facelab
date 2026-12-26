@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { CSSProperties, ReactNode } from 'react';
 import { getQuizBySlug } from '@/config/quizzes';
 import { getMessages } from '@/messages';
+import { resultDisplayLabel } from '@/lib/results/keys';
 import type { AccentColor } from '@/types/quiz';
 
 // 링크 미리보기(카톡/X/디스코드 등) 표준 규격
@@ -245,8 +246,8 @@ export async function GET(request: Request) {
       return new Response('Invalid quiz slug', { status: 400 });
     }
 
-    // 임의 문구가 우리 도메인 이미지로 찍히지 않도록 길이 제한 (accuracy 등 그 외 파라미터는 무시)
-    const result = rawResult ? Array.from(rawResult.trim()).slice(0, 14).join('') : '';
+    // 정해진 결과만 그린다 — 임의 문구가 우리 도메인 이미지로 찍히지 않게 (accuracy 등 그 외 파라미터는 무시)
+    const result = quizSlug ? (resultDisplayLabel(quizSlug, rawResult?.trim(), getMessages('ko').results.labels) ?? '') : '';
 
     let card: ReactNode;
     // 정사각형은 결과 카드만 지원 (그 외에는 shape 무시하고 가로형)
