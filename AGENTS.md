@@ -90,6 +90,7 @@ google-services.json
 | 2026-12-12 | TASK-015 | 퀴즈별 SEO 본문/FAQ/JSON-LD + 결과 타입 정적 페이지 16개(`/quiz/[slug]/[result]`) + sitemap 반영. 본문은 `config/quiz-content/`(서버 전용)에 분리 |
 | 2026-12-12 | TASK-017 | 혈액형 퀴즈 소개 문구를 재미용 표기로 정정(홈 카드 + config) |
 | 2026-12-12 | TASK-018 | 카카오톡 공유(Kakao JS SDK feed 메시지, `lib/kakao.ts`) + ShareButtons lint 에러(any) 정리 |
+| 2026-12-26 | TASK-026 | Vercel에서 한국어(`/`)로 전환 시 404 수정(`/` rewrite를 beforeFiles로). 로컬 next start에서는 재현되지 않으므로 라우팅 변경은 미리보기에서 `tests/language-switch.check.mjs`로 확인 |
 
 <!-- BEGIN:nextjs-agent-rules -->
 
