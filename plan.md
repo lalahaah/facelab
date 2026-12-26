@@ -234,6 +234,8 @@ facelab/
 - [ ] **TASK-022** 영어 지원
 - [ ] **TASK-023** 일본어 지원
 
+- [ ] **TASK-024** DB 저장이 막히면 스캔이 끝나지 않는 버그 수정 (`lib/background.ts`, `components/QuizRunner.tsx`) — 구현 완료, 사용자 검증 대기
+
 ## 8. 사전 커밋 체크 (매 태스크 공통)
 
 ```

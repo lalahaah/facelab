@@ -6,6 +6,7 @@ import { AccentColor } from '@/types/quiz';
 import ViewfinderFrame from './ViewfinderFrame';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { inBackground } from '@/lib/background';
 import { trackEvent } from '@/lib/analytics';
 import type { Locale } from '@/lib/i18n';
 import type { Messages } from '@/messages';
@@ -78,6 +79,12 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
     });
   }, [step, result, quiz.slug]);
 
+  // 결과 통계 저장은 화면을 기다리게 하지 않는다 (lib/background.ts 참고)
+  const logResult = (resultLabel: string) =>
+    inBackground('Failed to log quiz result to Firestore', () =>
+      addDoc(collection(db, 'quiz_results'), { quizSlug: quiz.slug, resultLabel, createdAt: serverTimestamp() }),
+    );
+
   const handleImageSelected = async (file: File, source: 'upload' | 'camera') => {
     if (quiz.slug === 'blood-type' || quiz.slug === 'age-estimate' || quiz.slug === 'face-reading') {
       trackEvent('scan_start', { quiz_slug: quiz.slug, source });
@@ -94,15 +101,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
       console.log('Selected file:', file.name);
       
       const predictedLabel = '테스트';
-      try {
-        await addDoc(collection(db, 'quiz_results'), {
-          quizSlug: quiz.slug,
-          resultLabel: predictedLabel,
-          createdAt: serverTimestamp(),
-        });
-      } catch (error) {
-        console.error('Failed to log quiz result to Firestore', error);
-      }
+      logResult(predictedLabel);
     }
   };
 
@@ -144,15 +143,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
             const { predictBloodType } = await import('@/lib/predictors/bloodType');
             const prediction = predictBloodType(img);
             
-            try {
-              await addDoc(collection(db, 'quiz_results'), {
-                quizSlug: quiz.slug,
-                resultLabel: prediction.label,
-                createdAt: serverTimestamp(),
-              });
-            } catch (error) {
-              console.error('Failed to log quiz result to Firestore', error);
-            }
+            logResult(prediction.label);
             
             setResult(prediction);
             setIsScanning(false);
@@ -181,15 +172,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
               const { predictAge } = await import('@/lib/predictors/ageEstimate');
               const prediction = await predictAge(img);
               
-              try {
-                await addDoc(collection(db, 'quiz_results'), {
-                  quizSlug: quiz.slug,
-                  resultLabel: prediction.label,
-                  createdAt: serverTimestamp(),
-                });
-              } catch (error) {
-                console.error('Failed to log quiz result to Firestore', error);
-              }
+              logResult(prediction.label);
               
               setResult(prediction);
               setIsScanning(false);
@@ -228,15 +211,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
               const { predictFaceReading } = await import('@/lib/predictors/faceReading');
               const prediction = await predictFaceReading(img);
               
-              try {
-                await addDoc(collection(db, 'quiz_results'), {
-                  quizSlug: quiz.slug,
-                  resultLabel: prediction.title,
-                  createdAt: serverTimestamp(),
-                });
-              } catch (error) {
-                console.error('Failed to log quiz result to Firestore', error);
-              }
+              logResult(prediction.title);
               
               setResult(prediction);
               setIsScanning(false);
