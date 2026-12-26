@@ -88,7 +88,7 @@ export default function CameraCapture({ onCapture, onCancel, accentColor, m }: C
       mounted = false;
       stopStream();
     };
-  }, []);
+  }, [m]);
 
   const handleCapture = () => {
     const video = videoRef.current;
