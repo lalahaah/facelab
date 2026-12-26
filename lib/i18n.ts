@@ -4,7 +4,7 @@ export const LOCALES = ['ko', 'en', 'ja'] as const;
 export type Locale = (typeof LOCALES)[number];
 
 // 실제로 페이지를 생성·노출하는 언어. 사전이 준비되면 여기에 추가한다.
-export const ACTIVE_LOCALES: Locale[] = ['ko', 'en'];
+export const ACTIVE_LOCALES: Locale[] = ['ko', 'en', 'ja'];
 
 export function isLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value);

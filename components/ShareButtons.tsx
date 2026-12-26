@@ -27,9 +27,14 @@ function isDesktopPointer(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 }
 
-type ShareChannelId = 'x' | 'facebook' | 'threads';
+type ShareChannelId = 'line' | 'x' | 'facebook' | 'threads';
 
 const SHARE_CHANNELS: { id: ShareChannelId; buildUrl: (text: string, url: string) => string }[] = [
+  {
+    // https://developers.line.biz/en/docs/line-social-plugins/install-guide/using-line-share-buttons/
+    id: 'line',
+    buildUrl: (text, url) => `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`,
+  },
   {
     id: 'x',
     buildUrl: (text, url) => `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`,
@@ -179,6 +184,8 @@ export default function ShareButtons({ cardRef, quizSlug, quizTitle, locale, m, 
     trackEvent('save_click', { quiz_slug: quizSlug });
     try {
       setIsExporting(true);
+      // 웹폰트(특히 일본어)가 늦게 로드돼도 대체 글꼴로 찍히지 않게 기다린다
+      await document.fonts.ready;
       const canvas = await html2canvas(cardRef.current, {
         backgroundColor: null,
         scale: 2,
@@ -200,6 +207,7 @@ export default function ShareButtons({ cardRef, quizSlug, quizTitle, locale, m, 
 
     try {
       setIsExporting(true);
+      await document.fonts.ready;
       const canvas = await html2canvas(cardRef.current, {
         backgroundColor: null,
         scale: 2,

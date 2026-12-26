@@ -14,10 +14,12 @@ const SIZE = { width: 1200, height: 630 };
 // 서버 전용 폰트 (public이 아닌 assets/fonts — 브라우저로 배포되지 않음). 요청과 무관하므로 모듈 스코프에서 1회 로드.
 // 서브셋 범위/라이선스: assets/fonts/README.md
 const FONT_DIR = join(process.cwd(), 'assets/fonts');
-const [plexMedium, plexBold, soraExtraBold] = await Promise.all([
+const [plexMedium, plexBold, soraExtraBold, plexJpMedium, plexJpBold] = await Promise.all([
   readFile(join(FONT_DIR, 'IBMPlexSansKR-Medium.subset.ttf')),
   readFile(join(FONT_DIR, 'IBMPlexSansKR-Bold.subset.ttf')),
   readFile(join(FONT_DIR, 'Sora-ExtraBold.subset.ttf')),
+  readFile(join(FONT_DIR, 'IBMPlexSansJP-Medium.subset.ttf')),
+  readFile(join(FONT_DIR, 'IBMPlexSansJP-Bold.subset.ttf')),
 ]);
 
 // 디자인 토큰 (AGENTS.md 기준, 변경 금지)
@@ -40,10 +42,20 @@ function rgba(hex: string, alpha: number): string {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
-// 설명은 첫 문장만 노출 (". " 기준). 마침표가 끝에만 있는 한 문장짜리 설명은 그대로 사용
+// 설명은 첫 문장만 노출 (". " 또는 "。" 기준). 마침표가 끝에만 있는 한 문장짜리 설명은 그대로 사용
 function firstSentence(text: string): string {
-  const i = text.indexOf('. ');
-  return i === -1 ? text : text.slice(0, i + 1);
+  const end = text.search(/\. |。/);
+  return end === -1 ? text : text.slice(0, end + 1);
+}
+
+// 본문 글꼴 이름. 일본어만 가나·한자가 있는 Plex JP를 쓴다
+const textFont = (locale: Locale) => (locale === 'ja' ? 'PlexJP' : 'Plex');
+
+// 결과 이름 글자 크기 [4자 이하, 7자 이하, 그 이상]. 일본어(전각)는 한 단계 작게
+function resultFontSize(result: string, locale: Locale, [short, medium, long]: [number, number, number]): number {
+  const len = Array.from(result).length;
+  if (locale === 'ja') return len <= 4 ? Math.min(short, 120) : len <= 7 ? long : 60;
+  return len <= 4 ? short : len <= 7 ? medium : long;
 }
 
 // 로고 마크 (링 + 스캔 포인트). app/icon.svg 와 같은 비율 — 링 굵기 14%, 점 36% (큰 사이즈는 링을 얇게 보정)
@@ -93,7 +105,7 @@ function Rings({ accent }: { accent: string }) {
 // 뷰파인더 브라켓 + 스캔라인 (사이트 시그니처를 이미지 규격에 맞춰 인라인 스타일로 표현)
 // 본문은 프레임 안에서 세로 중앙 정렬, 하단 우측에 URL
 // decor는 본문 컨테이너 밖(프레임 최상위)에 둬야 함 — 안에 두면 justify-content: center 때문에 본문 높이에 따라 위치가 밀림
-function Frame({ accent, decor, children }: { accent: string; decor?: ReactNode; children: ReactNode }) {
+function Frame({ accent, locale, decor, children }: { accent: string; locale: Locale; decor?: ReactNode; children: ReactNode }) {
   const bracket = (pos: CSSProperties, borders: CSSProperties) => (
     <div style={{ display: 'flex', position: 'absolute', width: 56, height: 56, ...pos, ...borders }} />
   );
@@ -109,7 +121,7 @@ function Frame({ accent, decor, children }: { accent: string; decor?: ReactNode;
         padding: '64px 92px',
         backgroundColor: INK,
         color: PAPER,
-        fontFamily: 'Plex, Sora',
+        fontFamily: `${textFont(locale)}, Sora`,
       }}
     >
       {bracket({ top: 36, left: 36 }, { borderTop: edge, borderLeft: edge })}
@@ -140,7 +152,7 @@ function Frame({ accent, decor, children }: { accent: string; decor?: ReactNode;
 function BrandCard({ locale }: { locale: Locale }) {
   const [first, second] = getMessages(locale).og.brandLines;
   return (
-    <Frame accent={COLORS.scan}>
+    <Frame accent={COLORS.scan} locale={locale}>
       <Lockup text="FaceLab" fontSize={132} fontFamily="Sora" fontWeight={800} />
       <div style={{ display: 'flex', flexDirection: 'column', fontWeight: 700, fontSize: 48, lineHeight: 1.35, marginTop: 30 }}>
         <div style={{ display: 'flex' }}>{first}</div>
@@ -155,12 +167,13 @@ function QuizCard({ slug, locale }: { slug: string; locale: Locale }) {
   const quiz = getQuizBySlug(slug)!;
   const text = getMessages(locale).quizzes[slug];
   // 긴 제목(영어)은 우측 장식 링과 겹치지 않게 줄인다
-  const titleSize = Array.from(text.title).length > 8 ? 72 : 104;
+  // 일본어는 전각이라 더 적은 글자에서 넘친다
+  const titleSize = Array.from(text.title).length > (locale === 'ja' ? 5 : 8) ? 72 : 104;
   const accent = COLORS[quiz.accentColor];
   return (
-    <Frame accent={accent} decor={<Rings accent={accent} />}>
-      <Lockup text={text.title} fontSize={titleSize} fontFamily="Plex" fontWeight={700} />
-      <div style={{ display: 'flex', fontWeight: 500, fontSize: 36, lineHeight: 1.5, color: rgba(PAPER, 0.72), maxWidth: 700, marginTop: 28, wordBreak: 'keep-all' }}>
+    <Frame accent={accent} locale={locale} decor={<Rings accent={accent} />}>
+      <Lockup text={text.title} fontSize={titleSize} fontFamily={textFont(locale)} fontWeight={700} />
+      <div style={{ display: 'flex', fontWeight: 500, fontSize: 36, lineHeight: 1.5, color: rgba(PAPER, 0.72), maxWidth: 700, marginTop: 28, wordBreak: locale === 'ja' ? 'normal' : 'keep-all' }}>
         {firstSentence(text.description)}
       </div>
     </Frame>
@@ -168,14 +181,13 @@ function QuizCard({ slug, locale }: { slug: string; locale: Locale }) {
 }
 
 // 결과 카드 (?quiz=&result=): 로고 + 결과
-function ResultCard({ slug, result }: { slug: string; result: string }) {
+function ResultCard({ slug, result, locale }: { slug: string; result: string; locale: Locale }) {
   const quiz = getQuizBySlug(slug)!;
   const accent = COLORS[quiz.accentColor];
-  const len = Array.from(result).length;
-  const resultSize = len <= 4 ? 148 : len <= 7 ? 108 : 78;
+  const resultSize = resultFontSize(result, locale, [148, 108, 78]);
   return (
-    <Frame accent={accent} decor={<Rings accent={accent} />}>
-      <Lockup text={result} fontSize={resultSize} fontFamily="Sora, Plex" fontWeight={800} />
+    <Frame accent={accent} locale={locale} decor={<Rings accent={accent} />}>
+      <Lockup text={result} fontSize={resultSize} fontFamily={`Sora, ${textFont(locale)}`} fontWeight={800} />
     </Frame>
   );
 }
@@ -184,11 +196,10 @@ function ResultCard({ slug, result }: { slug: string; result: string }) {
 // 크롭돼도 잘리지 않게 1:1 전용 레이아웃을 따로 둔다. (링크 미리보기용 가로형 OG는 그대로)
 const SQUARE_SIZE = { width: 800, height: 800 };
 
-function SquareResultCard({ slug, result }: { slug: string; result: string }) {
+function SquareResultCard({ slug, result, locale }: { slug: string; result: string; locale: Locale }) {
   const quiz = getQuizBySlug(slug)!;
   const accent = COLORS[quiz.accentColor];
-  const len = Array.from(result).length;
-  const resultSize = len <= 4 ? 120 : len <= 7 ? 84 : 60;
+  const resultSize = resultFontSize(result, locale, [120, 84, 60]);
   const edge = `4px solid ${accent}`;
   const bracket = (pos: CSSProperties, borders: CSSProperties) => (
     <div style={{ display: 'flex', position: 'absolute', width: 56, height: 56, ...pos, ...borders }} />
@@ -204,7 +215,7 @@ function SquareResultCard({ slug, result }: { slug: string; result: string }) {
         height: '100%',
         backgroundColor: INK,
         color: PAPER,
-        fontFamily: 'Plex, Sora',
+        fontFamily: `${textFont(locale)}, Sora`,
       }}
     >
       {bracket({ top: 36, left: 36 }, { borderTop: edge, borderLeft: edge })}
@@ -229,7 +240,7 @@ function SquareResultCard({ slug, result }: { slug: string; result: string }) {
       />
       {/* 결과 (가로 중앙) */}
       <div style={{ display: 'flex', position: 'absolute', left: 0, right: 0, top: 470, justifyContent: 'center' }}>
-        <Lockup text={result} fontSize={resultSize} fontFamily="Sora, Plex" fontWeight={800} />
+        <Lockup text={result} fontSize={resultSize} fontFamily={`Sora, ${textFont(locale)}`} fontWeight={800} />
       </div>
       <div style={{ display: 'flex', position: 'absolute', left: 0, right: 0, top: 690, justifyContent: 'center', fontFamily: 'Sora', fontWeight: 800, fontSize: 28, color: PAPER }}>
         {SITE_HOST}
@@ -259,9 +270,9 @@ export async function GET(request: Request) {
     // 정사각형은 결과 카드만 지원 (그 외에는 shape 무시하고 가로형)
     const square = isSquare && !!quizSlug && !!result;
     if (square) {
-      card = <SquareResultCard slug={quizSlug!} result={result} />;
+      card = <SquareResultCard slug={quizSlug!} result={result} locale={locale} />;
     } else if (quizSlug && result) {
-      card = <ResultCard slug={quizSlug} result={result} />;
+      card = <ResultCard slug={quizSlug} result={result} locale={locale} />;
     } else if (quizSlug) {
       card = <QuizCard slug={quizSlug} locale={locale} />;
     } else {
@@ -276,6 +287,12 @@ export async function GET(request: Request) {
         { name: 'Plex', data: plexMedium, weight: 500, style: 'normal' },
         { name: 'Plex', data: plexBold, weight: 700, style: 'normal' },
         { name: 'Sora', data: soraExtraBold, weight: 800, style: 'normal' },
+        ...(locale === 'ja'
+          ? [
+              { name: 'PlexJP', data: plexJpMedium, weight: 500 as const, style: 'normal' as const },
+              { name: 'PlexJP', data: plexJpBold, weight: 700 as const, style: 'normal' as const },
+            ]
+          : []),
       ],
     });
   } catch (e) {

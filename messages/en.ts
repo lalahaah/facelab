@@ -186,6 +186,7 @@ export const en = {
     headline: 'My FaceLab {quiz} result',
     headlineWithResult: 'My FaceLab {quiz} result: {result}',
     text: '{headline} · Try yours 👉',
+    line: 'LINE',
     x: 'X (Twitter)',
     facebook: 'Facebook',
     threads: 'Threads',

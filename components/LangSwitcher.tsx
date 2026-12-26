@@ -16,7 +16,7 @@ export default function LangSwitcher({ locale, path }: { locale: Locale; path: s
           hrefLang={target}
           lang={target}
           aria-current={target === locale ? 'page' : undefined}
-          className={target === locale ? 'text-ink' : 'text-inkfade hover:text-ink transition-colors'}
+          className={`whitespace-nowrap ${target === locale ? 'text-ink' : 'text-inkfade hover:text-ink transition-colors'}`}
         >
           {NAMES[target]}
         </Link>

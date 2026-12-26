@@ -160,6 +160,7 @@ export const ko = {
     headline: 'FaceLab {quiz} 결과',
     headlineWithResult: 'FaceLab {quiz} 결과 — {result}',
     text: '{headline} · 나도 해보기 👉',
+    line: 'LINE으로 보내기',
     x: 'X (트위터)',
     facebook: '페이스북',
     threads: '스레드',

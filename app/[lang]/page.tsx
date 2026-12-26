@@ -46,7 +46,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         </nav>
         <div className="flex items-center gap-4">
           <LangSwitcher locale={lang} path="/" />
-          <Link href="#catalog" className="text-sm font-semibold bg-ink text-paper px-4 py-2 rounded-full hover:opacity-85 transition-opacity whitespace-nowrap">
+          <Link href="#catalog" className="text-sm font-semibold bg-ink text-paper px-3 sm:px-4 py-2 max-[379px]:hidden rounded-full hover:opacity-85 transition-opacity whitespace-nowrap">
             {t.navStart}
           </Link>
         </div>

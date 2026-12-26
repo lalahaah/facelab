@@ -74,6 +74,9 @@ export default async function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
           rel="stylesheet"
         />
+        {lang === 'ja' && (
+          <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        )}
         {process.env.NEXT_PUBLIC_ADSENSE_PUBLISHER_ID && (
           <script
             async

@@ -116,7 +116,7 @@ export default async function QuizPage({
         {content && <QuizContent quiz={quiz} content={content} locale={lang} m={m} />}
         {!content && (
           <section className="max-w-3xl mx-auto px-6 pb-20 pt-12 border-t border-line text-sm text-inkfade leading-relaxed space-y-3">
-            <p>{m.quizzes[quiz.slug].intro.join(' ')}</p>
+            <p>{m.quizzes[quiz.slug].intro.join(lang === 'ja' ? '' : ' ')}</p>
             <p className="text-xs">{m.quizzes[quiz.slug].disclaimer}</p>
           </section>
         )}

@@ -203,3 +203,9 @@
     .holographic-overlay { animation: none; }
   }
 }
+
+/* 일본어: Sora·Plex KR에는 가나가 없어 Plex JP를 대체 글꼴로 둔다 (설계 §9).
+   :lang(ko)/(en)에는 영향이 없다. 유틸리티 클래스보다 우선해야 하므로 @layer 밖에 둔다. */
+:lang(ja) .font-body, .font-body:lang(ja) { font-family: 'IBM Plex Sans JP', sans-serif; }
+:lang(ja) .font-display { font-family: Sora, 'IBM Plex Sans JP', sans-serif; }
+:lang(ja) .font-mono, :lang(ja) .catalog-tag { font-family: 'IBM Plex Mono', 'IBM Plex Sans JP', monospace; }
