@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CSSProperties, ReactNode } from 'react';
 import { getQuizBySlug } from '@/config/quizzes';
+import { getMessages } from '@/messages';
 import type { AccentColor } from '@/types/quiz';
 
 // 링크 미리보기(카톡/X/디스코드 등) 표준 규격
@@ -149,12 +150,13 @@ function BrandCard() {
 // 퀴즈 페이지: 로고 + 퀴즈 제목 / 설명 첫 문장
 function QuizCard({ slug }: { slug: string }) {
   const quiz = getQuizBySlug(slug)!;
+  const text = getMessages('ko').quizzes[slug];
   const accent = COLORS[quiz.accentColor];
   return (
     <Frame accent={accent} decor={<Rings accent={accent} />}>
-      <Lockup text={quiz.title} fontSize={104} fontFamily="Plex" fontWeight={700} />
+      <Lockup text={text.title} fontSize={104} fontFamily="Plex" fontWeight={700} />
       <div style={{ display: 'flex', fontWeight: 500, fontSize: 36, lineHeight: 1.5, color: rgba(PAPER, 0.72), maxWidth: 700, marginTop: 28, wordBreak: 'keep-all' }}>
-        {firstSentence(quiz.description)}
+        {firstSentence(text.description)}
       </div>
     </Frame>
   );

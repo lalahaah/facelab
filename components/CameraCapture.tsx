@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { AccentColor } from '@/types/quiz';
+import type { Messages } from '@/messages';
 import ViewfinderFrame from './ViewfinderFrame';
 
 const ACCENT_COLOR_MAP: Record<AccentColor, string> = {
@@ -15,9 +16,10 @@ interface CameraCaptureProps {
   onCapture: (file: File) => void;
   onCancel: () => void;
   accentColor: AccentColor;
+  m: Messages['camera'];
 }
 
-export default function CameraCapture({ onCapture, onCancel, accentColor }: CameraCaptureProps) {
+export default function CameraCapture({ onCapture, onCancel, accentColor, m }: CameraCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +40,7 @@ export default function CameraCapture({ onCapture, onCancel, accentColor }: Came
     async function initCamera() {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error('이 브라우저에서는 카메라를 지원하지 않습니다.');
+          throw new Error(m.unsupported);
         }
 
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -71,11 +73,11 @@ export default function CameraCapture({ onCapture, onCancel, accentColor }: Came
         if (!mounted) return;
         console.error('Camera access error:', err);
         if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          setError('카메라 권한이 거부되었습니다. 브라우저 설정에서 카메라 접근을 허용해주세요.');
+          setError(m.denied);
         } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-          setError('사용 가능한 카메라 기기를 찾을 수 없습니다.');
+          setError(m.notFound);
         } else {
-          setError(err.message || '카메라를 사용할 수 없어요.');
+          setError(err.message || m.generic);
         }
       }
     }
@@ -133,7 +135,7 @@ export default function CameraCapture({ onCapture, onCancel, accentColor }: Came
           <span className="text-2xl">📷</span>
         </div>
         <h2 className="font-display font-bold text-xl mb-3 text-ink">
-          카메라를 사용할 수 없어요
+          {m.errorTitle}
         </h2>
         <p className="text-sm text-inkfade mb-8 leading-relaxed">
           {error}
@@ -144,7 +146,7 @@ export default function CameraCapture({ onCapture, onCancel, accentColor }: Came
           className="px-6 py-3 rounded-full text-sm font-semibold text-white shadow-lg transition-transform active:scale-95 cursor-pointer"
           style={{ backgroundColor: accentColorHex }}
         >
-          사진 업로드로 진행하기
+          {m.useUpload}
         </button>
       </div>
     );
@@ -156,13 +158,13 @@ export default function CameraCapture({ onCapture, onCancel, accentColor }: Came
       <button
         type="button"
         onClick={handleCancel}
-        aria-label="카메라 닫기"
+        aria-label={m.close}
         className="absolute -top-12 right-0 w-8 h-8 rounded-full bg-white border border-line text-ink flex items-center justify-center text-sm font-bold shadow-sm transition-transform active:scale-90 hover:bg-paper cursor-pointer z-10"
       >
         ✕
       </button>
 
-      <ViewfinderFrame caption="정면을 바라보고 촬영해주세요" accentColor={accentColor}>
+      <ViewfinderFrame caption={m.caption} accentColor={accentColor}>
         <div className="relative w-full h-full bg-black overflow-hidden">
           <video
             ref={videoRef}
@@ -174,7 +176,7 @@ export default function CameraCapture({ onCapture, onCancel, accentColor }: Came
           />
           {!isReady && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-white text-xs">
-              카메라 연결 중...
+              {m.connecting}
             </div>
           )}
         </div>
@@ -186,7 +188,7 @@ export default function CameraCapture({ onCapture, onCancel, accentColor }: Came
           type="button"
           onClick={handleCapture}
           disabled={!isReady}
-          aria-label="사진 촬영"
+          aria-label={m.shoot}
           className="w-18 h-18 rounded-full border-4 border-white shadow-xl flex items-center justify-center transition-transform active:scale-90 hover:scale-105 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           style={{ backgroundColor: accentColorHex }}
         >
@@ -194,7 +196,7 @@ export default function CameraCapture({ onCapture, onCancel, accentColor }: Came
             <div className="w-10 h-10 rounded-full bg-white/30" />
           </div>
         </button>
-        <span className="catalog-tag text-[11px] text-inkfade mt-3">촬영 버튼을 눌러주세요</span>
+        <span className="catalog-tag text-[11px] text-inkfade mt-3">{m.hint}</span>
       </div>
     </div>
   );

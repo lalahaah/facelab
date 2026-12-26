@@ -3,8 +3,10 @@
 import React, { useEffect, useState } from 'react';
 import ViewfinderFrame from './ViewfinderFrame';
 import { AccentColor } from '@/types/quiz';
+import type { Messages } from '@/messages';
 
 interface ResultRevealProps {
+  m: Messages;
   accentColor: AccentColor;
   labNumber: string;
   label: string;
@@ -16,6 +18,7 @@ interface ResultRevealProps {
 }
 
 export default function ResultReveal({
+  m,
   accentColor,
   labNumber,
   label,
@@ -62,10 +65,10 @@ export default function ResultReveal({
       <p className="catalog-tag text-xs font-medium mb-2" style={{ color: `var(--color-${accentColor})` }}>
         [{labNumber} · RESULT]
       </p>
-      <h1 className="font-display font-bold text-3xl mb-8">분석 완료</h1>
+      <h1 className="font-display font-bold text-3xl mb-8">{m.reveal.title}</h1>
       
       <div className="w-full max-w-sm mb-8">
-        <ViewfinderFrame caption="결과 리포트" accentColor={accentColor}>
+        <ViewfinderFrame caption={m.reveal.caption} accentColor={accentColor}>
           <div className="relative w-full aspect-[9/16] rounded-2xl bg-ink text-paper p-6 flex flex-col justify-between shadow-xl my-4 mx-auto max-w-[240px] overflow-hidden">
             {imageUrl && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -81,7 +84,7 @@ export default function ResultReveal({
             </p>
             
             <div className="relative z-10 text-center flex-1 flex flex-col items-center justify-center">
-              <p className="text-sm text-paper/60 mb-2">당신의 결과는</p>
+              <p className="text-sm text-paper/60 mb-2">{m.reveal.intro}</p>
               <div 
                 className={`font-display font-extrabold text-5xl mb-4 transition-all duration-700 ease-out ${showLabel ? 'scale-100 opacity-100' : 'scale-50 opacity-0'}`}
               >
@@ -97,7 +100,7 @@ export default function ResultReveal({
                 </div>
               )}
               
-              <p className="text-sm text-paper/80 font-medium">일치율 {displayAccuracy}%</p>
+              <p className="text-sm text-paper/80 font-medium">{`${m.reveal.match} ${displayAccuracy}%`}</p>
             </div>
             
             <p className="relative z-10 catalog-tag text-[10px] text-paper/50 text-center">
@@ -112,7 +115,7 @@ export default function ResultReveal({
           onClick={onReset}
           className="flex-1 py-3.5 rounded-full font-semibold border-2 border-line hover:border-ink transition-colors text-sm"
         >
-          다시 스캔하기
+          {m.reveal.rescan}
         </button>
         <a
           href={shareUrl}
@@ -121,7 +124,7 @@ export default function ResultReveal({
           className="flex-1 py-3.5 rounded-full font-semibold text-white hover:opacity-90 transition-opacity text-sm text-center"
           style={{ backgroundColor: `var(--color-${accentColor})` }}
         >
-          결과 공유하기
+          {m.reveal.share}
         </a>
       </div>
     </div>

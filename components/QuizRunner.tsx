@@ -7,6 +7,8 @@ import ViewfinderFrame from './ViewfinderFrame';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { trackEvent } from '@/lib/analytics';
+import type { Locale } from '@/lib/i18n';
+import type { Messages } from '@/messages';
 import ScanSequence from './ScanSequence';
 import ResultReveal from './ResultReveal';
 import SpecimenCard from './SpecimenCard';
@@ -23,11 +25,14 @@ const ACCENT_COLOR_MAP: Record<AccentColor, string> = {
 
 interface QuizRunnerProps {
   quiz: QuizConfig;
+  locale: Locale;
+  m: Messages;
 }
 
 type QuizStep = 'upload' | 'scanning' | 'result' | 'error';
 
-export default function QuizRunner({ quiz }: QuizRunnerProps) {
+export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
+  const text = m.quizzes[quiz.slug];
   const [step, setStep] = useState<QuizStep>('upload');
   const [result, setResult] = useState<any | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -127,7 +132,9 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
     return (
       <ScanSequence 
         imageUrl={previewUrl}
-        statusMessages={['얼굴 윤곽 분석 중...', '색상 패턴 대조 중...', '혈액형 패턴 매칭 중...']}
+        statusMessages={m.runner.bloodStatus}
+        title={m.scan.title}
+        caption={m.scan.caption}
         durationMs={2400}
         accentColor={quiz.accentColor}
         labNumber={quiz.labNumber}
@@ -161,7 +168,9 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
     return (
       <ScanSequence 
         imageUrl={previewUrl}
-        statusMessages={['피부 텍스처 분석 중...', '얼굴 윤곽 비교 중...', '연령대 매칭 중...']}
+        statusMessages={m.runner.ageStatus}
+        title={m.scan.title}
+        caption={m.scan.caption}
         durationMs={2400}
         accentColor={quiz.accentColor}
         labNumber={quiz.labNumber}
@@ -206,7 +215,9 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
     return (
       <ScanSequence 
         imageUrl={previewUrl}
-        statusMessages={['얼굴 랜드마크 추출 중...', '눈코입 비율 분석 중...', '관상 리포트 작성 중...']}
+        statusMessages={m.runner.faceStatus}
+        title={m.scan.title}
+        caption={m.scan.caption}
         durationMs={2600}
         accentColor={quiz.accentColor}
         labNumber={quiz.labNumber}
@@ -234,7 +245,7 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
               console.error('Failed to predict face reading', error);
               trackEvent('scan_error', { quiz_slug: quiz.slug });
               setIsScanning(false);
-              setErrorMessage(error?.message || '얼굴을 찾지 못했어요, 다른 사진으로 시도해주세요');
+              setErrorMessage(error?.message || m.runner.faceReadingErrorFallback);
               setStep('error');
             }
           };
@@ -255,17 +266,17 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
           <span className="text-2xl">⚠️</span>
         </div>
         <h2 className="font-display font-bold text-xl mb-3 text-ink">
-          얼굴을 찾지 못했어요
+          {m.runner.errorTitle}
         </h2>
         <p className="text-sm text-inkfade mb-8 leading-relaxed">
-          {errorMessage || '얼굴이 정면으로 잘 나온 사진으로 다시 시도해주세요.'}
+          {errorMessage || m.runner.errorFallback}
         </p>
         <button
           onClick={handleReset}
           className="px-6 py-3 rounded-full text-sm font-semibold text-white shadow-lg transition-transform active:scale-95 cursor-pointer"
           style={{ backgroundColor: accentColorHex }}
         >
-          다시 스캔하기
+          {m.runner.rescan}
         </button>
       </div>
     );
@@ -280,6 +291,7 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
             ref={cardRef}
             imageUrl={previewUrl || undefined}
             quiz={quiz}
+            m={m}
             label={result.label}
             title={result.title}
             accuracy={result.accuracy}
@@ -289,26 +301,29 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
             paragraphs={result.paragraphs}
             rarityTier={result.rarityTier}
           />
-          {quiz.disclaimer && (
+          {text.disclaimer && (
             <div className="mt-4 px-3 py-1 rounded-full bg-line/50 text-xs text-inkfade text-center font-medium">
-              {quiz.disclaimer}
+              {text.disclaimer}
             </div>
           )}
           <ShareButtons
             cardRef={cardRef}
             quizSlug={quiz.slug}
+            quizTitle={text.title}
+            m={m}
             resultLabel={result.label ?? result.title}
             cardNumber={result.cardNumber}
             accentColor={quiz.accentColor}
             onReset={handleReset}
           />
-          <OtherScans currentSlug={quiz.slug} />
+          <OtherScans currentSlug={quiz.slug} locale={locale} m={m} />
         </div>
       );
     }
 
     return (
       <ResultReveal
+        m={m}
         accentColor={quiz.accentColor}
         labNumber={quiz.labNumber}
         label={result.label}
@@ -328,8 +343,9 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
         <p className="catalog-tag text-xs font-medium mb-2" style={{ color: accentColorHex }}>
           [{quiz.labNumber}]
         </p>
-        <h1 className="font-display font-bold text-3xl mb-8">{quiz.title}</h1>
+        <h1 className="font-display font-bold text-3xl mb-8">{text.title}</h1>
         <CameraCapture
+          m={m.camera}
           accentColor={quiz.accentColor}
           onCapture={(file) => {
             setIsCameraOpen(false);
@@ -349,16 +365,16 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
       <p className="catalog-tag text-xs font-medium mb-2" style={{ color: accentColorHex }}>
         [{quiz.labNumber}]
       </p>
-      <h1 className="font-display font-bold text-3xl mb-8">{quiz.title}</h1>
+      <h1 className="font-display font-bold text-3xl mb-8">{text.title}</h1>
       
       <div className="w-full max-w-sm">
-        <ViewfinderFrame caption="사진을 올려주세요" accentColor={quiz.accentColor}>
+        <ViewfinderFrame caption={m.runner.uploadCaption} accentColor={quiz.accentColor}>
           <div className="relative w-full h-full min-h-[200px] flex flex-col items-center justify-center">
             <svg width="64" height="64" viewBox="0 0 140 140" fill="none" className="text-line mb-4">
               <circle cx="70" cy="55" r="30" stroke="currentColor" strokeWidth="2" />
               <path d="M25 130c5-30 22-45 45-45s40 15 45 45" stroke="currentColor" strokeWidth="2" />
             </svg>
-            <span className="text-sm text-inkfade">터치하여 사진 업로드</span>
+            <span className="text-sm text-inkfade">{m.runner.tapToUpload}</span>
             <input 
               ref={fileInputRef}
               type="file" 
@@ -378,7 +394,7 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
           className="flex-1 py-3 px-4 rounded-xl border border-line bg-white hover:bg-paper text-ink text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-transform active:scale-95 cursor-pointer"
         >
           <span>📁</span>
-          <span>사진 업로드</span>
+          <span>{m.runner.upload}</span>
         </button>
         <button
           type="button"
@@ -387,12 +403,12 @@ export default function QuizRunner({ quiz }: QuizRunnerProps) {
           style={{ backgroundColor: accentColorHex }}
         >
           <span>📷</span>
-          <span>카메라로 촬영</span>
+          <span>{m.runner.camera}</span>
         </button>
       </div>
       
       <p className="mt-8 text-sm text-inkfade max-w-sm text-center leading-relaxed">
-        {quiz.description}
+        {text.description}
       </p>
     </div>
   );

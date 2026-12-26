@@ -20,14 +20,14 @@ export function breadcrumbLd(siteUrl: string, crumbs: Crumb[]) {
 }
 
 // 퀴즈 페이지: 웹앱 설명 + FAQ + 빵부스러기
-export function quizPageLd(siteUrl: string, quiz: QuizConfig, content: QuizContent) {
+export function quizPageLd(siteUrl: string, quiz: QuizConfig, title: string, content: QuizContent) {
   const url = `${siteUrl}/quiz/${quiz.slug}`;
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'WebApplication',
-        name: `FaceLab ${quiz.title}`,
+        name: `FaceLab ${title}`,
         url,
         description: content.metaDescription,
         applicationCategory: 'EntertainmentApplication',
@@ -48,17 +48,17 @@ export function quizPageLd(siteUrl: string, quiz: QuizConfig, content: QuizConte
       },
       breadcrumbLd(siteUrl, [
         { name: 'FaceLab', path: '' },
-        { name: quiz.title, path: `/quiz/${quiz.slug}` },
+        { name: title, path: `/quiz/${quiz.slug}` },
       ]),
     ],
   };
 }
 
 // 결과 유형 페이지: 빵부스러기
-export function resultPageLd(siteUrl: string, quiz: QuizConfig, result: QuizResultType) {
+export function resultPageLd(siteUrl: string, quiz: QuizConfig, title: string, result: QuizResultType) {
   return breadcrumbLd(siteUrl, [
     { name: 'FaceLab', path: '' },
-    { name: quiz.title, path: `/quiz/${quiz.slug}` },
+    { name: title, path: `/quiz/${quiz.slug}` },
     { name: result.label, path: `/quiz/${quiz.slug}/${result.slug}` },
   ]);
 }

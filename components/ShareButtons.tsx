@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import html2canvas from 'html2canvas-pro';
 import { AccentColor } from '@/types/quiz';
-import { getQuizBySlug } from '@/config/quizzes';
+import { fmt } from '@/lib/i18n';
+import type { Messages } from '@/messages';
 import { trackEvent } from '@/lib/analytics';
 import { isKakaoEnabled, loadKakao, sendKakaoFeed } from '@/lib/kakao';
 
@@ -29,20 +30,17 @@ function isDesktopPointer(): boolean {
 
 type ShareChannelId = 'x' | 'facebook' | 'threads';
 
-const SHARE_CHANNELS: { id: ShareChannelId; label: string; buildUrl: (text: string, url: string) => string }[] = [
+const SHARE_CHANNELS: { id: ShareChannelId; buildUrl: (text: string, url: string) => string }[] = [
   {
     id: 'x',
-    label: 'X (트위터)',
     buildUrl: (text, url) => `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`,
   },
   {
     id: 'facebook',
-    label: '페이스북',
     buildUrl: (_text, url) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
   },
   {
     id: 'threads',
-    label: '스레드',
     buildUrl: (text, url) => `https://www.threads.com/intent/post?text=${encodeURIComponent(`${text}\n${url}`)}`,
   },
 ];
@@ -50,6 +48,8 @@ const SHARE_CHANNELS: { id: ShareChannelId; label: string; buildUrl: (text: stri
 interface ShareButtonsProps {
   cardRef: React.RefObject<HTMLElement | null>;
   quizSlug: string;
+  quizTitle: string;
+  m: Messages;
   resultLabel?: string;
   cardNumber: string;
   accentColor: AccentColor;
@@ -63,17 +63,18 @@ const ACCENT_COLOR_MAP: Record<AccentColor, string> = {
   scan: '#2D5BFF',
 };
 
-export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumber, accentColor, onReset }: ShareButtonsProps) {
+export default function ShareButtons({ cardRef, quizSlug, quizTitle, m, resultLabel, cardNumber, accentColor, onReset }: ShareButtonsProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [kakaoReady, setKakaoReady] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const kakaoEnabled = isKakaoEnabled();
-  const quizTitle = getQuizBySlug(quizSlug)?.title ?? 'FaceLab';
   const shareUrl = buildShareUrl(quizSlug, resultLabel);
-  const headline = resultLabel ? `FaceLab ${quizTitle} 결과 — ${resultLabel}` : `FaceLab ${quizTitle} 결과`;
-  const shareText = `${headline} · 나도 해보기 👉`;
+  const headline = resultLabel
+    ? fmt(m.share.headlineWithResult, { quiz: quizTitle, result: resultLabel })
+    : fmt(m.share.headline, { quiz: quizTitle });
+  const shareText = fmt(m.share.text, { headline });
 
   // 메뉴 바깥 클릭 / Esc 로 닫기
   useEffect(() => {
@@ -126,22 +127,22 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
       if (resultLabel) imageParams.set('result', Array.from(resultLabel.trim()).slice(0, 14).join(''));
       const sent = sendKakaoFeed({
         title: headline,
-        description: '사진 한 장으로 해보는 무료 스캔 · 사진은 서버에 저장되지 않아요',
+        description: m.share.kakaoDescription,
         imageUrl: `${SITE_URL}/api/og?${imageParams.toString()}`,
         imageWidth: 800,
         imageHeight: 800,
         url: shareUrl,
-        buttonTitle: '나도 해보기',
+        buttonTitle: m.share.kakaoButton,
       });
       if (!sent) {
-        showNotice('카카오톡을 준비 중이에요. 잠시 후 다시 눌러 주세요');
+        showNotice(m.share.kakaoNotReady);
         return;
       }
       // 카카오 공유창이 열린 시점 기준 (PC 메뉴 선택과 동일한 의미)
       trackEvent('share_complete', { quiz_slug: quizSlug, method: 'kakao' });
     } catch (err) {
       console.error('Failed to share via Kakao', err);
-      showNotice('카카오톡 공유를 열지 못했어요');
+      showNotice(m.share.kakaoFailed);
     }
   };
 
@@ -149,10 +150,10 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
     try {
       await navigator.clipboard.writeText(shareUrl);
       trackEvent('share_complete', { quiz_slug: quizSlug, method: 'copy' });
-      showNotice('링크가 복사됐어요');
+      showNotice(m.share.copied);
     } catch (err) {
       console.error('Failed to copy link', err);
-      showNotice('복사에 실패했어요. 다시 시도해 주세요');
+      showNotice(m.share.copyFailed);
     }
     setMenuOpen(false);
   };
@@ -268,7 +269,7 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
         disabled={isExporting}
         className="flex-1 py-3.5 rounded-full font-semibold border-2 border-line hover:border-ink transition-colors text-sm disabled:opacity-50"
       >
-        다시 스캔하기
+        {m.share.rescan}
       </button>
       <div className="relative flex-1 flex" ref={menuRef}>
         <button
@@ -279,7 +280,7 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
           className="flex-1 py-3.5 rounded-full font-semibold text-white hover:opacity-90 transition-opacity text-sm text-center disabled:opacity-50 flex items-center justify-center gap-2"
           style={{ backgroundColor: accentVar }}
         >
-          {isExporting ? '처리 중...' : '결과 공유하기'}
+          {isExporting ? m.share.processing : m.share.share}
         </button>
         {menuOpen && (
           <div
@@ -293,7 +294,7 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
                 onClick={() => handleChannelShare(channel)}
                 className="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-paper transition-colors"
               >
-                {channel.label}
+                {m.share[channel.id]}
               </button>
             ))}
             <button
@@ -301,7 +302,7 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
               onClick={handleCopyLink}
               className="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-paper transition-colors"
             >
-              링크 복사
+              {m.share.copy}
             </button>
           </div>
         )}
@@ -312,7 +313,7 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
         className="flex-1 py-3.5 rounded-full font-semibold border-2 text-sm transition-colors disabled:opacity-50 hover:opacity-80"
         style={{ borderColor: accentVar, color: accentVar }}
       >
-        이미지 저장
+        {m.share.save}
       </button>
       {kakaoEnabled && kakaoReady && (
         <button
@@ -321,7 +322,7 @@ export default function ShareButtons({ cardRef, quizSlug, resultLabel, cardNumbe
           className="w-full sm:basis-full py-3.5 rounded-full font-semibold text-sm text-black/85 hover:opacity-90 transition-opacity disabled:opacity-50"
           style={{ backgroundColor: '#FEE500' }}
         >
-          카카오톡으로 공유하기
+          {m.share.kakao}
         </button>
       )}
       {notice && (

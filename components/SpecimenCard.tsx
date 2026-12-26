@@ -1,6 +1,7 @@
 import React, { forwardRef } from 'react';
 import { QuizConfig } from '@/config/quizzes';
 import { AccentColor } from '@/types/quiz';
+import type { Messages } from '@/messages';
 
 // CSS 변수(--color-*)가 @theme inline 때문에 출력되지 않으므로 hex 폴백을 함께 지정
 const ACCENT_HEX: Record<AccentColor, string> = {
@@ -19,6 +20,7 @@ const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app')
 interface SpecimenCardProps {
   imageUrl?: string;
   quiz: QuizConfig;
+  m: Messages;
   label?: string;
   title?: string;
   accuracy?: number;
@@ -30,7 +32,7 @@ interface SpecimenCardProps {
 }
 
 const SpecimenCard = forwardRef<HTMLDivElement, SpecimenCardProps>(
-  ({ imageUrl, quiz, label, title, accuracy, rarityText, cardNumber, stats, paragraphs, rarityTier }, ref) => {
+  ({ imageUrl, quiz, m, label, title, accuracy, rarityText, cardNumber, stats, paragraphs, rarityTier }, ref) => {
     
     const starCount = rarityTier === 'common' ? 1 : rarityTier === 'uncommon' ? 2 : 3;
     const accentVar = `var(--color-${quiz.accentColor}, ${ACCENT_HEX[quiz.accentColor] ?? ACCENT_HEX.scan})`;
@@ -98,7 +100,7 @@ const SpecimenCard = forwardRef<HTMLDivElement, SpecimenCardProps>(
           </p>
           {accuracy !== undefined && (
             <p className="text-xs font-mono text-paper/60">
-              일치율 <span className="tracking-wider">{accuracy}%</span>
+              {`${m.card.match} `}<span className="tracking-wider">{accuracy}%</span>
             </p>
           )}
         </div>
@@ -143,7 +145,7 @@ const SpecimenCard = forwardRef<HTMLDivElement, SpecimenCardProps>(
           {rarityText && <p className="text-[11px] text-paper/80 font-medium">{rarityText}</p>}
           {/* 한 줄을 단일 폰트로 유지 + 자간 없음(위 주석 참고) */}
           <p className="mt-2.5 text-[11px] font-semibold" style={{ color: accentVar }}>
-            나도 해보기 → {SITE_HOST}
+            {`${m.card.cta} → ${SITE_HOST}`}
           </p>
         </div>
       </div>

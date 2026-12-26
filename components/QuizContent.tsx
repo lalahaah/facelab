@@ -1,6 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
 import type { QuizConfig } from '@/config/quizzes';
+import { localePath, type Locale } from '@/lib/i18n';
+import type { Messages } from '@/messages';
 import type { AccentColor, QuizContent as QuizContentData } from '@/types/quiz';
 
 // 서버 컴포넌트 — 퀴즈 페이지 하단의 설명/진행 방식/결과 유형 링크/FAQ.
@@ -13,7 +15,17 @@ const ACCENT_STYLES: Record<AccentColor, { text: string; chip: string; hover: st
   jade: { text: 'text-jade', chip: 'bg-jade/10 text-jade', hover: 'hover:border-jade' },
 };
 
-export default function QuizContent({ quiz, content }: { quiz: QuizConfig; content: QuizContentData }) {
+export default function QuizContent({
+  quiz,
+  content,
+  locale,
+  m,
+}: {
+  quiz: QuizConfig;
+  content: QuizContentData;
+  locale: Locale;
+  m: Messages;
+}) {
   const accent = ACCENT_STYLES[quiz.accentColor];
 
   return (
@@ -58,7 +70,7 @@ export default function QuizContent({ quiz, content }: { quiz: QuizConfig; conte
           {content.results.map((result) => (
             <li key={result.slug}>
               <Link
-                href={`/quiz/${quiz.slug}/${result.slug}`}
+                href={localePath(locale, `/quiz/${quiz.slug}/${result.slug}`)}
                 className={`block h-full rounded-2xl border border-line bg-white p-5 transition-colors ${accent.hover}`}
               >
                 <p className="font-display font-bold text-lg mb-1">{result.label}</p>
@@ -77,7 +89,7 @@ export default function QuizContent({ quiz, content }: { quiz: QuizConfig; conte
       </section>
 
       <section>
-        <h2 className="font-display font-bold text-2xl tracking-tight mb-4">자주 묻는 질문</h2>
+        <h2 className="font-display font-bold text-2xl tracking-tight mb-4">{m.quizContent.faqHeading}</h2>
         <div className="divide-y divide-line border-y border-line">
           {content.faq.map((item) => (
             <details key={item.question} className="group py-4">
@@ -93,7 +105,7 @@ export default function QuizContent({ quiz, content }: { quiz: QuizConfig; conte
         </div>
       </section>
 
-      <p className="text-xs text-inkfade leading-relaxed">{quiz.disclaimer}</p>
+      <p className="text-xs text-inkfade leading-relaxed">{m.quizzes[quiz.slug].disclaimer}</p>
     </div>
   );
 }

@@ -7,6 +7,8 @@ import QuizRunner from '@/components/QuizRunner';
 import QuizContent from '@/components/QuizContent';
 import JsonLd from '@/components/JsonLd';
 import Link from 'next/link';
+import { isLocale, localePath, fmt } from '@/lib/i18n';
+import { getMessages } from '@/messages';
 
 export function generateStaticParams() {
   return quizzes.map((quiz) => ({
@@ -18,21 +20,27 @@ export async function generateMetadata({
   params,
   searchParams,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ lang: string; slug: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
+  const { lang, slug } = await params;
   const { result: rawResult } = await searchParams;
   const quiz = getQuizBySlug(slug);
 
+  if (!isLocale(lang)) return {};
+  const m = getMessages(lang);
+
   if (!quiz) {
     return {
-      title: 'Quiz Not Found',
+      title: m.meta.quizNotFound,
     };
   }
 
+  const text = m.quizzes[quiz.slug];
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app';
-  const content = getQuizContent(slug);
+  const pageUrl = `${siteUrl}${localePath(lang, `/quiz/${slug}`)}`;
+
+  const content = lang === 'ko' ? getQuizContent(slug) : undefined;
 
   // 공유 링크(?result=AB형)로 들어온 경우 링크 미리보기에 결과 이름을 띄운다 (OG 라우트와 같은 14자 제한)
   const result = typeof rawResult === 'string' ? Array.from(rawResult.trim()).slice(0, 14).join('') : '';
@@ -40,24 +48,26 @@ export async function generateMetadata({
     ? `/api/og?quiz=${quiz.slug}&result=${encodeURIComponent(result)}`
     : `/api/og?quiz=${quiz.slug}`;
   // 기본 주소는 검색 노출용 제목/설명(콘텐츠 config), 공유 링크(?result=)는 결과 이름 중심 제목
-  const pageTitle = result ? `${result} — FaceLab ${quiz.title} 결과` : content?.metaTitle ?? `${quiz.title} - FaceLab`;
+  const pageTitle = result
+    ? fmt(m.meta.quizResultTitle, { result, quiz: text.title })
+    : content?.metaTitle ?? fmt(m.meta.quizFallbackTitle, { quiz: text.title });
   const pageDescription = result
-    ? `${quiz.description} 사진 한 장으로 나도 해보기.`
-    : content?.metaDescription ?? quiz.description;
+    ? fmt(m.meta.quizResultDescription, { description: text.description })
+    : content?.metaDescription ?? text.description;
 
   // 페이지의 openGraph/twitter는 레이아웃 값을 통째로 덮어쓰므로 siteName/type/images를 다시 지정
   return {
     title: pageTitle,
     description: pageDescription,
     // 결과/UTM이 붙은 주소는 모두 기본 퀴즈 주소로 정규화 (중복 색인 방지)
-    alternates: { canonical: `${siteUrl}/quiz/${slug}` },
+    alternates: { canonical: pageUrl },
     openGraph: {
       title: pageTitle,
       description: pageDescription,
-      url: `${siteUrl}/quiz/${slug}`,
+      url: pageUrl,
       siteName: 'FaceLab',
       type: 'website',
-      locale: 'ko_KR',
+      locale: m.meta.ogLocale,
       images: [{ url: ogImage, width: 1200, height: 630, alt: pageTitle }],
     },
     twitter: {
@@ -72,17 +82,18 @@ export async function generateMetadata({
 export default async function QuizPage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ lang: string; slug: string }>;
 }) {
-  const { slug } = await params;
+  const { lang, slug } = await params;
   const quiz = getQuizBySlug(slug);
 
-  if (!quiz) {
+  if (!quiz || !isLocale(lang)) {
     notFound();
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app';
-  const content = getQuizContent(slug);
+  const content = lang === 'ko' ? getQuizContent(slug) : undefined;
+  const m = getMessages(lang);
 
   return (
     <>
@@ -91,24 +102,24 @@ export default async function QuizPage({
           <div className="w-8 h-8 rounded-full border-2 border-ink flex items-center justify-center">
             <div className="w-2 h-2 rounded-full bg-scan"></div>
           </div>
-          <Link href="/" className="font-display font-bold text-lg tracking-tight">FaceLab</Link>
+          <Link href={localePath(lang, '/')} className="font-display font-bold text-lg tracking-tight">FaceLab</Link>
         </div>
       </header>
       <main className="max-w-6xl mx-auto flex-1">
-        <QuizRunner quiz={quiz} />
-        {content && <QuizContent quiz={quiz} content={content} />}
+        <QuizRunner quiz={quiz} locale={lang} m={m} />
+        {content && <QuizContent quiz={quiz} content={content} locale={lang} m={m} />}
       </main>
       <footer className="border-t border-line">
         <div className="max-w-6xl mx-auto px-6 md:px-10 py-10 flex flex-col md:flex-row justify-between gap-4 text-xs text-inkfade">
-          <p>© FaceLab. 사진은 저장되지 않으며 브라우저에서만 처리됩니다.</p>
+          <p>{m.common.footerNote}</p>
           <div className="flex gap-5">
-            <Link href="/privacy" className="hover:text-ink">개인정보처리방침</Link>
-            <Link href="/terms" className="hover:text-ink">이용약관</Link>
-            <Link href="/about" className="hover:text-ink">About</Link>
+            <Link href={localePath(lang, '/privacy')} className="hover:text-ink">{m.common.privacy}</Link>
+            <Link href={localePath(lang, '/terms')} className="hover:text-ink">{m.common.terms}</Link>
+            <Link href={localePath(lang, '/about')} className="hover:text-ink">{m.common.about}</Link>
           </div>
         </div>
       </footer>
-      {content && <JsonLd data={quizPageLd(siteUrl, quiz, content)} />}
+      {content && <JsonLd data={quizPageLd(siteUrl, quiz, m.quizzes[quiz.slug].title, content)} />}
     </>
   );
 }

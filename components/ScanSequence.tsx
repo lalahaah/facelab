@@ -7,6 +7,8 @@ import { AccentColor } from '@/types/quiz';
 interface ScanSequenceProps {
   imageUrl: string;
   statusMessages: string[];
+  title: string;
+  caption: string;
   durationMs?: number;
   onComplete: () => void;
   accentColor?: AccentColor;
@@ -16,6 +18,8 @@ interface ScanSequenceProps {
 export default function ScanSequence({
   imageUrl,
   statusMessages,
+  title,
+  caption,
   durationMs = 2400,
   onComplete,
   accentColor = 'scan',
@@ -49,10 +53,10 @@ export default function ScanSequence({
       <p className="catalog-tag text-xs font-medium mb-2" style={{ color: `var(--color-${accentColor})` }}>
         [{labNumber} · SCANNING]
       </p>
-      <h1 className="font-display font-bold text-3xl mb-8">분석 진행 중</h1>
+      <h1 className="font-display font-bold text-3xl mb-8">{title}</h1>
       
       <div className="w-full max-w-sm mb-8">
-        <ViewfinderFrame caption="AI 스캔 중..." accentColor={accentColor}>
+        <ViewfinderFrame caption={caption} accentColor={accentColor}>
           <div className="relative w-full h-full min-h-[300px] bg-ink rounded-lg overflow-hidden flex items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img 

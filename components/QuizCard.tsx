@@ -9,6 +9,7 @@ interface QuizCardProps {
   title: string;
   description: string;
   href: string;
+  cta: string;
 }
 
 const colorStyles: Record<AccentColor, { text: string; bgLight: string; bgDark: string }> = {
@@ -34,7 +35,7 @@ const colorStyles: Record<AccentColor, { text: string; bgLight: string; bgDark: 
   },
 };
 
-export default function QuizCard({ labNumber, accentColor, title, description, href }: QuizCardProps) {
+export default function QuizCard({ labNumber, accentColor, title, description, href, cta }: QuizCardProps) {
   const styles = colorStyles[accentColor];
   
   return (
@@ -48,7 +49,7 @@ export default function QuizCard({ labNumber, accentColor, title, description, h
         {description}
       </p>
       <Link href={href} className={`mt-5 text-sm font-semibold flex items-center gap-1 ${styles.text}`}>
-        스캔 시작 →
+        {cta}
       </Link>
     </article>
   );
