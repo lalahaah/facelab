@@ -2,6 +2,7 @@ import React, { forwardRef } from 'react';
 import { QuizConfig } from '@/config/quizzes';
 import { AccentColor } from '@/types/quiz';
 import type { Messages } from '@/messages';
+import type { Locale } from '@/lib/i18n';
 
 // CSS 변수(--color-*)가 @theme inline 때문에 출력되지 않으므로 hex 폴백을 함께 지정
 const ACCENT_HEX: Record<AccentColor, string> = {
@@ -21,6 +22,7 @@ interface SpecimenCardProps {
   imageUrl?: string;
   quiz: QuizConfig;
   m: Messages;
+  locale: Locale;
   label?: string;
   title?: string;
   accuracy?: number;
@@ -32,7 +34,7 @@ interface SpecimenCardProps {
 }
 
 const SpecimenCard = forwardRef<HTMLDivElement, SpecimenCardProps>(
-  ({ imageUrl, quiz, m, label, title, accuracy, rarityText, cardNumber, stats, paragraphs, rarityTier }, ref) => {
+  ({ imageUrl, quiz, m, locale, label, title, accuracy, rarityText, cardNumber, stats, paragraphs, rarityTier }, ref) => {
     
     const starCount = rarityTier === 'common' ? 1 : rarityTier === 'uncommon' ? 2 : 3;
     const accentVar = `var(--color-${quiz.accentColor}, ${ACCENT_HEX[quiz.accentColor] ?? ACCENT_HEX.scan})`;
@@ -121,7 +123,7 @@ const SpecimenCard = forwardRef<HTMLDivElement, SpecimenCardProps>(
           <div className="flex-1 flex flex-col gap-3 justify-center mb-4">
             {stats.map((stat, i) => (
               <div key={i} className="flex items-center gap-3">
-                <span className="font-mono text-[10px] w-12 text-right text-paper/60">{stat.label}</span>
+                <span className={`font-mono text-[10px] ${locale === 'ko' ? 'w-12' : 'w-16'} text-right text-paper/60`}>{stat.label}</span>
                 <div className="flex-1 h-1.5 bg-paper/10 rounded-full overflow-hidden">
                   <div 
                     className="h-full rounded-full transition-all duration-1000 ease-out"

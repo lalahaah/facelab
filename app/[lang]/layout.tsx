@@ -17,6 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const m = getMessages(lang);
   const title = m.meta.siteTitle;
   const description = m.meta.siteDescription;
+  const ogImage = lang === 'ko' ? '/api/og' : `/api/og?lang=${lang}`;
 
   return {
     title,
@@ -29,13 +30,13 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       type: 'website',
       locale: m.meta.ogLocale,
       // 링크 미리보기 이미지 (metadataBase 기준 절대 URL로 변환됨)
-      images: [{ url: '/api/og', width: 1200, height: 630, alt: title }],
+      images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: ['/api/og'],
+      images: [ogImage],
     },
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app'),
   verification: {

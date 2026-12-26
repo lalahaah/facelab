@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import html2canvas from 'html2canvas-pro';
 import { AccentColor } from '@/types/quiz';
-import { fmt } from '@/lib/i18n';
+import { fmt, localePath, SHARE_CHANNEL_IDS, type Locale } from '@/lib/i18n';
 import type { Messages } from '@/messages';
 import { trackEvent } from '@/lib/analytics';
 import { isKakaoEnabled, loadKakao, sendKakaoFeed } from '@/lib/kakao';
@@ -11,7 +11,7 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app').
 
 // 공유 시 함께 나가는 링크 — 해당 퀴즈 페이지로 바로 랜딩 + 유입 출처 추적용 UTM
 // result는 링크 미리보기(OG 이미지/제목)에 결과 이름을 띄우기 위한 값 (사진 등 개인정보는 담지 않음)
-function buildShareUrl(quizSlug: string, resultKey?: string): string {
+function buildShareUrl(locale: Locale, quizSlug: string, resultKey?: string): string {
   const params = new URLSearchParams({
     utm_source: 'share',
     utm_medium: 'card',
@@ -19,7 +19,7 @@ function buildShareUrl(quizSlug: string, resultKey?: string): string {
     utm_content: quizSlug,
   });
   if (resultKey) params.set('result', resultKey);
-  return `${SITE_URL}/quiz/${quizSlug}?${params.toString()}`;
+  return `${SITE_URL}${localePath(locale, `/quiz/${quizSlug}`)}?${params.toString()}`;
 }
 
 // PC(마우스 환경)에서는 기기 공유창 대신 SNS 공유 메뉴를 보여준다
@@ -48,6 +48,7 @@ interface ShareButtonsProps {
   cardRef: React.RefObject<HTMLElement | null>;
   quizSlug: string;
   quizTitle: string;
+  locale: Locale;
   m: Messages;
   resultKey?: string;
   resultLabel?: string;
@@ -63,14 +64,15 @@ const ACCENT_COLOR_MAP: Record<AccentColor, string> = {
   scan: '#2D5BFF',
 };
 
-export default function ShareButtons({ cardRef, quizSlug, quizTitle, m, resultKey, resultLabel, cardNumber, accentColor, onReset }: ShareButtonsProps) {
+export default function ShareButtons({ cardRef, quizSlug, quizTitle, locale, m, resultKey, resultLabel, cardNumber, accentColor, onReset }: ShareButtonsProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [kakaoReady, setKakaoReady] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const kakaoEnabled = isKakaoEnabled();
-  const shareUrl = buildShareUrl(quizSlug, resultKey);
+  const channelIds = SHARE_CHANNEL_IDS[locale];
+  const kakaoEnabled = channelIds.includes('kakao') && isKakaoEnabled();
+  const shareUrl = buildShareUrl(locale, quizSlug, resultKey);
   const headline = resultLabel
     ? fmt(m.share.headlineWithResult, { quiz: quizTitle, result: resultLabel })
     : fmt(m.share.headline, { quiz: quizTitle });
@@ -287,7 +289,7 @@ export default function ShareButtons({ cardRef, quizSlug, quizTitle, m, resultKe
             role="menu"
             className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 rounded-2xl border border-line bg-white shadow-xl p-1.5 z-20"
           >
-            {SHARE_CHANNELS.map((channel) => (
+            {SHARE_CHANNELS.filter((channel) => channelIds.includes(channel.id)).map((channel) => (
               <button
                 key={channel.id}
                 role="menuitem"

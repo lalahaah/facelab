@@ -271,6 +271,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
             imageUrl={previewUrl || undefined}
             quiz={quiz}
             m={m}
+            locale={locale}
             {...view}
             cardNumber={result.cardNumber}
             rarityTier={result.rarityTier}
@@ -284,6 +285,7 @@ export default function QuizRunner({ quiz, locale, m }: QuizRunnerProps) {
             cardRef={cardRef}
             quizSlug={quiz.slug}
             quizTitle={text.title}
+            locale={locale}
             m={m}
             resultKey={result.key}
             resultLabel={view.label ?? view.title}

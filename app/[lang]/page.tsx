@@ -1,11 +1,25 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import LangSwitcher from '@/components/LangSwitcher';
 import { notFound } from 'next/navigation';
-import { isLocale, localePath } from '@/lib/i18n';
+import { isLocale, languageAlternates, localePath } from '@/lib/i18n';
 import { getMessages } from '@/messages';
 import ViewfinderFrame from '@/components/ViewfinderFrame';
 import QuizCard from '@/components/QuizCard';
 import { quizzes } from '@/config/quizzes';
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params;
+  if (!isLocale(lang)) return {};
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app';
+  return {
+    alternates: {
+      canonical: lang === 'ko' ? siteUrl : `${siteUrl}${localePath(lang, '/')}`,
+      languages: languageAlternates(siteUrl, '/'),
+    },
+  };
+}
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
@@ -30,9 +44,12 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           <Link href={href('/quiz/face-reading')} className="hover:text-ink transition-colors">{t.navFace}</Link>
           <Link href="#how" className="hover:text-ink transition-colors">{t.navHow}</Link>
         </nav>
-        <Link href="#catalog" className="text-sm font-semibold bg-ink text-paper px-4 py-2 rounded-full hover:opacity-85 transition-opacity">
-          {t.navStart}
-        </Link>
+        <div className="flex items-center gap-4">
+          <LangSwitcher locale={lang} path="/" />
+          <Link href="#catalog" className="text-sm font-semibold bg-ink text-paper px-4 py-2 rounded-full hover:opacity-85 transition-opacity whitespace-nowrap">
+            {t.navStart}
+          </Link>
+        </div>
       </header>
 
       {/* HERO */}
@@ -46,7 +63,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             {t.heroBody}<span className="text-ink font-medium">{t.heroBodyStrong}</span>
           </p>
           <div className="mt-8 flex items-center gap-4">
-            <Link href="#catalog" className="bg-scan text-white font-semibold px-6 py-3.5 rounded-full text-sm hover:opacity-90 transition-opacity">
+            <Link href="#catalog" className="bg-scan text-white font-semibold px-6 py-3.5 rounded-full text-sm whitespace-nowrap hover:opacity-90 transition-opacity">
               {t.heroCta}
             </Link>
             <span className="text-xs text-inkfade catalog-tag">{t.heroTag}</span>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import LangSwitcher from '@/components/LangSwitcher';
 import { notFound } from 'next/navigation';
 import { getQuizBySlug, quizzes } from '@/config/quizzes';
 import { getQuizContent, getQuizResultType, listResultRoutes } from '@/config/quiz-content';
@@ -12,9 +13,10 @@ import { getMessages } from '@/messages';
 // 결과 유형 해설 페이지 (예: /quiz/blood-type/a). 빌드 때 전부 정적으로 만들고, 목록에 없는 주소는 404.
 export const dynamicParams = false;
 
-// 결과 해설 본문은 한국어만 있다
-export function generateStaticParams({ params }: { params: { lang: string } }) {
-  return params.lang === 'ko' ? listResultRoutes() : [];
+// 결과 해설 본문은 한국어만 있다. 상위 언어(params.lang)에 따라 빈 목록을 돌려주면
+// Next가 16개 페이지를 모두 건너뛰므로, 상위 값과 상관없이 ko로 고정해 돌려준다.
+export function generateStaticParams() {
+  return listResultRoutes().map((route) => ({ ...route, lang: 'ko' }));
 }
 
 // Tailwind는 클래스명을 정적으로 스캔하므로 색상별 클래스를 리터럴로 선언
@@ -97,6 +99,7 @@ export default async function ResultTypePage({
           </div>
           <Link href={href('/')} className="font-display font-bold text-lg tracking-tight">FaceLab</Link>
         </div>
+        <LangSwitcher locale={lang} path={`/quiz/${slug}/${resultSlug}`} />
       </header>
 
       <main className="max-w-3xl mx-auto px-6 pt-6 pb-20 flex-1 w-full text-ink">

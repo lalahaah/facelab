@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { CSSProperties, ReactNode } from 'react';
 import { getQuizBySlug } from '@/config/quizzes';
 import { getMessages } from '@/messages';
+import { ACTIVE_LOCALES, isLocale, type Locale } from '@/lib/i18n';
 import { resultDisplayLabel } from '@/lib/results/keys';
 import type { AccentColor } from '@/types/quiz';
 
@@ -136,26 +137,29 @@ function Frame({ accent, decor, children }: { accent: string; decor?: ReactNode;
 }
 
 // 홈/기본: 로고 + FaceLab / 슬로건
-function BrandCard() {
+function BrandCard({ locale }: { locale: Locale }) {
+  const [first, second] = getMessages(locale).og.brandLines;
   return (
     <Frame accent={COLORS.scan}>
       <Lockup text="FaceLab" fontSize={132} fontFamily="Sora" fontWeight={800} />
       <div style={{ display: 'flex', flexDirection: 'column', fontWeight: 700, fontSize: 48, lineHeight: 1.35, marginTop: 30 }}>
-        <div style={{ display: 'flex' }}>사진 한 장으로 알아보는</div>
-        <div style={{ display: 'flex' }}>혈액형 · 나이 · 관상</div>
+        <div style={{ display: 'flex' }}>{first}</div>
+        <div style={{ display: 'flex' }}>{second}</div>
       </div>
     </Frame>
   );
 }
 
 // 퀴즈 페이지: 로고 + 퀴즈 제목 / 설명 첫 문장
-function QuizCard({ slug }: { slug: string }) {
+function QuizCard({ slug, locale }: { slug: string; locale: Locale }) {
   const quiz = getQuizBySlug(slug)!;
-  const text = getMessages('ko').quizzes[slug];
+  const text = getMessages(locale).quizzes[slug];
+  // 긴 제목(영어)은 우측 장식 링과 겹치지 않게 줄인다
+  const titleSize = Array.from(text.title).length > 8 ? 72 : 104;
   const accent = COLORS[quiz.accentColor];
   return (
     <Frame accent={accent} decor={<Rings accent={accent} />}>
-      <Lockup text={text.title} fontSize={104} fontFamily="Plex" fontWeight={700} />
+      <Lockup text={text.title} fontSize={titleSize} fontFamily="Plex" fontWeight={700} />
       <div style={{ display: 'flex', fontWeight: 500, fontSize: 36, lineHeight: 1.5, color: rgba(PAPER, 0.72), maxWidth: 700, marginTop: 28, wordBreak: 'keep-all' }}>
         {firstSentence(text.description)}
       </div>
@@ -240,6 +244,8 @@ export async function GET(request: Request) {
     const quizSlug = searchParams.get('quiz');
     const rawResult = searchParams.get('result');
     const isSquare = searchParams.get('shape') === 'square';
+    const lang = searchParams.get('lang') ?? 'ko';
+    const locale: Locale = isLocale(lang) && ACTIVE_LOCALES.includes(lang) ? lang : 'ko';
 
     // quiz가 없으면 브랜드 카드. 있는데 모르는 slug면 400
     if (quizSlug && !getQuizBySlug(quizSlug)) {
@@ -247,7 +253,7 @@ export async function GET(request: Request) {
     }
 
     // 정해진 결과만 그린다 — 임의 문구가 우리 도메인 이미지로 찍히지 않게 (accuracy 등 그 외 파라미터는 무시)
-    const result = quizSlug ? (resultDisplayLabel(quizSlug, rawResult?.trim(), getMessages('ko').results.labels) ?? '') : '';
+    const result = quizSlug ? (resultDisplayLabel(quizSlug, rawResult?.trim(), getMessages(locale).results.labels) ?? '') : '';
 
     let card: ReactNode;
     // 정사각형은 결과 카드만 지원 (그 외에는 shape 무시하고 가로형)
@@ -257,9 +263,9 @@ export async function GET(request: Request) {
     } else if (quizSlug && result) {
       card = <ResultCard slug={quizSlug} result={result} />;
     } else if (quizSlug) {
-      card = <QuizCard slug={quizSlug} />;
+      card = <QuizCard slug={quizSlug} locale={locale} />;
     } else {
-      card = <BrandCard />;
+      card = <BrandCard locale={locale} />;
     }
 
     return new ImageResponse(card, {

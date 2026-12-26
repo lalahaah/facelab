@@ -19,36 +19,47 @@ export function breadcrumbLd(siteUrl: string, crumbs: Crumb[]) {
   };
 }
 
-// 퀴즈 페이지: 웹앱 설명 + FAQ + 빵부스러기
-export function quizPageLd(siteUrl: string, quiz: QuizConfig, title: string, content: QuizContent) {
-  const url = `${siteUrl}/quiz/${quiz.slug}`;
+// 퀴즈 페이지: 웹앱 설명 + FAQ(본문이 있는 언어만) + 빵부스러기
+export function quizPageLd(
+  siteUrl: string,
+  quiz: QuizConfig,
+  page: {
+    path: string; // 이 언어의 퀴즈 경로
+    homePath: string; // 이 언어의 홈 경로 (한국어는 '')
+    title: string;
+    description: string;
+    meta: { inLanguage: string; priceCurrency: string; browserRequirements: string };
+    faq?: QuizContent['faq'];
+  },
+) {
+  const faq = page.faq && {
+    '@type': 'FAQPage',
+    mainEntity: page.faq.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: { '@type': 'Answer', text: f.answer },
+    })),
+  };
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'WebApplication',
-        name: `FaceLab ${title}`,
-        url,
-        description: content.metaDescription,
+        name: `FaceLab ${page.title}`,
+        url: `${siteUrl}${page.path}`,
+        description: page.description,
         applicationCategory: 'EntertainmentApplication',
         operatingSystem: 'Any',
-        browserRequirements: 'JavaScript가 켜진 최신 웹 브라우저',
-        inLanguage: 'ko',
+        browserRequirements: page.meta.browserRequirements,
+        inLanguage: page.meta.inLanguage,
         isAccessibleForFree: true,
-        offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' },
+        offers: { '@type': 'Offer', price: 0, priceCurrency: page.meta.priceCurrency },
         publisher: { '@type': 'Organization', name: 'FaceLab', url: siteUrl },
       },
-      {
-        '@type': 'FAQPage',
-        mainEntity: content.faq.map((f) => ({
-          '@type': 'Question',
-          name: f.question,
-          acceptedAnswer: { '@type': 'Answer', text: f.answer },
-        })),
-      },
+      ...(faq ? [faq] : []),
       breadcrumbLd(siteUrl, [
-        { name: 'FaceLab', path: '' },
-        { name: title, path: `/quiz/${quiz.slug}` },
+        { name: 'FaceLab', path: page.homePath },
+        { name: page.title, path: page.path },
       ]),
     ],
   };

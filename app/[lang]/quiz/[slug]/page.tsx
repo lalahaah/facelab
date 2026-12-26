@@ -7,7 +7,8 @@ import QuizRunner from '@/components/QuizRunner';
 import QuizContent from '@/components/QuizContent';
 import JsonLd from '@/components/JsonLd';
 import Link from 'next/link';
-import { isLocale, localePath, fmt } from '@/lib/i18n';
+import LangSwitcher from '@/components/LangSwitcher';
+import { isLocale, languageAlternates, localePath, fmt } from '@/lib/i18n';
 import { getMessages } from '@/messages';
 import { parseResultParam, resultDisplayLabel } from '@/lib/results/keys';
 
@@ -46,10 +47,11 @@ export async function generateMetadata({
   // 공유 링크(?result=ab, 예전 링크는 ?result=AB형)로 들어오면 미리보기에 결과 이름을 띄운다. 모르는 값은 무시한다
   const raw = typeof rawResult === 'string' ? rawResult.trim() : '';
   const resultKey = parseResultParam(quiz.slug, raw);
+  const langParam = lang === 'ko' ? '' : `&lang=${lang}`;
   const result = resultDisplayLabel(quiz.slug, raw, m.results.labels);
   const ogImage = resultKey
-    ? `/api/og?quiz=${quiz.slug}&result=${encodeURIComponent(raw)}`
-    : `/api/og?quiz=${quiz.slug}`;
+    ? `/api/og?quiz=${quiz.slug}&result=${encodeURIComponent(raw)}${langParam}`
+    : `/api/og?quiz=${quiz.slug}${langParam}`;
   // 기본 주소는 검색 노출용 제목/설명(콘텐츠 config), 공유 링크(?result=)는 결과 이름 중심 제목
   const pageTitle = result
     ? fmt(m.meta.quizResultTitle, { result, quiz: text.title })
@@ -63,7 +65,7 @@ export async function generateMetadata({
     title: pageTitle,
     description: pageDescription,
     // 결과/UTM이 붙은 주소는 모두 기본 퀴즈 주소로 정규화 (중복 색인 방지)
-    alternates: { canonical: pageUrl },
+    alternates: { canonical: pageUrl, languages: languageAlternates(siteUrl, `/quiz/${slug}`) },
     openGraph: {
       title: pageTitle,
       description: pageDescription,
@@ -107,10 +109,17 @@ export default async function QuizPage({
           </div>
           <Link href={localePath(lang, '/')} className="font-display font-bold text-lg tracking-tight">FaceLab</Link>
         </div>
+        <LangSwitcher locale={lang} path={`/quiz/${slug}`} />
       </header>
       <main className="max-w-6xl mx-auto flex-1">
         <QuizRunner quiz={quiz} locale={lang} m={m} />
         {content && <QuizContent quiz={quiz} content={content} locale={lang} m={m} />}
+        {!content && (
+          <section className="max-w-3xl mx-auto px-6 pb-20 pt-12 border-t border-line text-sm text-inkfade leading-relaxed space-y-3">
+            <p>{m.quizzes[quiz.slug].intro.join(' ')}</p>
+            <p className="text-xs">{m.quizzes[quiz.slug].disclaimer}</p>
+          </section>
+        )}
       </main>
       <footer className="border-t border-line">
         <div className="max-w-6xl mx-auto px-6 md:px-10 py-10 flex flex-col md:flex-row justify-between gap-4 text-xs text-inkfade">
@@ -122,7 +131,16 @@ export default async function QuizPage({
           </div>
         </div>
       </footer>
-      {content && <JsonLd data={quizPageLd(siteUrl, quiz, m.quizzes[quiz.slug].title, content)} />}
+      <JsonLd
+        data={quizPageLd(siteUrl, quiz, {
+          path: localePath(lang, `/quiz/${quiz.slug}`),
+          homePath: lang === 'ko' ? '' : localePath(lang, '/'),
+          title: m.quizzes[quiz.slug].title,
+          description: content?.metaDescription ?? m.quizzes[quiz.slug].description,
+          meta: m.meta,
+          faq: content?.faq,
+        })}
+      />
     </>
   );
 }

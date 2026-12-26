@@ -45,6 +45,9 @@ const quizzes: Record<string, QuizText> = {
 export const ko = {
   meta: {
     ogLocale: 'ko_KR',
+    inLanguage: 'ko',
+    priceCurrency: 'KRW',
+    browserRequirements: 'JavaScript가 켜진 최신 웹 브라우저',
     siteTitle: 'FaceLab — 사진 한 장으로 알아보는 혈액형·나이·관상',
     siteDescription: 'AI가 브라우저에서 바로 분석해요. 사진은 저장되지 않습니다. 혈액형, 나이, 관상을 무료로 확인해보세요.',
     quizFallbackTitle: '{quiz} - FaceLab',
@@ -61,6 +64,10 @@ export const ko = {
     about: 'About',
     backHome: '← 홈으로 돌아가기',
     scanStart: '스캔 시작 →',
+  },
+  // 링크 미리보기(브랜드 카드)의 두 줄 문구
+  og: {
+    brandLines: ['사진 한 장으로 알아보는', '혈액형 · 나이 · 관상'],
   },
   home: {
     navBlood: '혈액형',

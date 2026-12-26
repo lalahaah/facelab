@@ -9,8 +9,10 @@ const expected = {
     '/', '/about', '/privacy', '/terms',
     '/quiz/blood-type', '/quiz/age-estimate', '/quiz/face-reading', '/quiz/blood-type/a',
     '/sitemap.xml', '/ads.txt', '/robots.txt', '/api/og',
+    '/en', '/en/about', '/en/privacy', '/en/terms',
+    '/en/quiz/blood-type', '/en/quiz/age-estimate', '/en/quiz/face-reading', '/api/og?lang=en',
   ],
-  404: ['/fr', '/quiz/nope', '/quiz/blood-type/nope', '/en', '/a/b/c'],
+  404: ['/fr', '/ja', '/quiz/nope', '/quiz/blood-type/nope', '/en/quiz/blood-type/a', '/en/quiz/nope', '/a/b/c'],
 };
 
 const failures = [];
@@ -39,6 +41,11 @@ const html = await (await get('/quiz/blood-type')).text();
 if (!html.includes('<html lang="ko"')) failures.push('/quiz/blood-type: <html lang="ko"> 없음');
 // 도메인은 빌드 환경의 NEXT_PUBLIC_SITE_URL을 따르므로 경로만 확인한다
 if (!/<link rel="canonical" href="https?:\/\/[^/"]+\/quiz\/blood-type"/.test(html)) failures.push('/quiz/blood-type: canonical 불일치');
+
+const en = await (await get('/en/quiz/blood-type')).text();
+for (const needle of ['<html lang="en"', 'hrefLang="x-default"', 'hrefLang="ko"']) {
+  if (!en.includes(needle)) failures.push(`/en/quiz/blood-type: "${needle}" 없음`);
+}
 
 assert.deepEqual(failures, []);
 console.log('routes OK');

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ACTIVE_LOCALES, fmt, isLocale, localePath } from '../lib/i18n.ts';
+import { ACTIVE_LOCALES, fmt, isLocale, languageAlternates, localePath, SHARE_CHANNEL_IDS, switchPath } from '../lib/i18n.ts';
 
 test('한국어는 접두어 없이, 다른 언어는 접두어를 붙인다', () => {
   assert.equal(localePath('ko', '/quiz/blood-type'), '/quiz/blood-type');
@@ -15,8 +15,29 @@ test('지원하지 않는 언어는 걸러낸다', () => {
   assert.equal(isLocale('__proto__'), false);
 });
 
-test('이 단계에서 공개된 언어는 한국어뿐이다', () => {
-  assert.deepEqual(ACTIVE_LOCALES, ['ko']);
+test('한국어와 영어가 공개돼 있다', () => {
+  assert.deepEqual(ACTIVE_LOCALES, ['ko', 'en']);
+});
+
+test('언어를 바꾸면 같은 페이지로, 결과 해설 페이지는 한국어가 아니면 퀴즈 페이지로 간다', () => {
+  assert.equal(switchPath('/', 'en'), '/en');
+  assert.equal(switchPath('/about', 'ko'), '/about');
+  assert.equal(switchPath('/quiz/blood-type/a', 'en'), '/en/quiz/blood-type');
+  assert.equal(switchPath('/quiz/blood-type/a', 'ko'), '/quiz/blood-type/a');
+});
+
+test('hreflang은 공개 언어와 x-default(한국어)를 가리킨다', () => {
+  assert.deepEqual(languageAlternates('https://x', '/'), { ko: 'https://x', en: 'https://x/en', 'x-default': 'https://x' });
+  assert.deepEqual(languageAlternates('https://x', '/about'), {
+    ko: 'https://x/about',
+    en: 'https://x/en/about',
+    'x-default': 'https://x/about',
+  });
+});
+
+test('카카오톡 공유는 한국어에만 있다', () => {
+  assert.deepEqual(SHARE_CHANNEL_IDS.ko, ['x', 'facebook', 'threads', 'copy', 'kakao']);
+  assert.deepEqual(SHARE_CHANNEL_IDS.en, ['x', 'facebook', 'threads', 'copy']);
 });
 
 test('{name} 자리를 값으로 채운다', () => {

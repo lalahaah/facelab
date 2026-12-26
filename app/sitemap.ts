@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { quizzes } from '@/config/quizzes';
 import { listResultRoutes } from '@/config/quiz-content';
+import { ACTIVE_LOCALES, languageAlternates, localePath } from '@/lib/i18n';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://thefacelab.app';
@@ -19,7 +20,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.6,
   }));
 
+  // 한국어 외 언어의 주소 (결과 해설 페이지는 한국어만 있다)
+  const localizedPaths = ['/', ...quizzes.map((quiz) => `/quiz/${quiz.slug}`), '/privacy', '/terms', '/about'];
+  const localizedRoutes = ACTIVE_LOCALES.filter((locale) => locale !== 'ko').flatMap((locale) =>
+    localizedPaths.map((path) => ({
+      url: `${baseUrl}${localePath(locale, path)}`,
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
+      alternates: { languages: languageAlternates(baseUrl, path) },
+    })),
+  );
+
   return [
+    ...localizedRoutes,
     {
       url: baseUrl,
       lastModified: new Date(),
